@@ -1,6 +1,7 @@
 name: Release APK
 on:
   push: { tags: ['v*'] }
+  release: { types: [published] }
 permissions: { contents: write }
 jobs:
   build:
@@ -24,4 +25,6 @@ jobs:
           gradle assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk "MyTube-${GITHUB_REF_NAME}.apk"
       - uses: softprops/action-gh-release@v2
-        with: { files: 'MyTube-*.apk' }
+        with:
+          files: 'MyTube-*.apk'
+          tag_name: ${{ github.ref_name }}
