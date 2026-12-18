@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>MyTube</title>
+<style>
+:root{color-scheme:dark;--bg:#0f0f0f;--panel:#1c1c1c;--line:#2e2e2e;--ink:#f1f1f1;--dim:#aaa;--red:#ff2a2a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:20px;white-space:nowrap;cursor:pointer}.logo b{background:var(--red);color:#fff;border-radius:6px;padding:0 6px;margin-left:2px}
+form{flex:1;display:flex}
+input{flex:1;font-size:16px;padding:10px 14px;border:1px solid var(--line);background:#121212;color:var(--ink);border-radius:20px 0 0 20px;outline:none}
+input:focus{border-color:#3ea6ff}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:10px 14px;cursor:pointer;min-height:44px}
+form button{border-radius:0 20px 20px 0;border-left:0}
+nav{display:flex;gap:8px;padding:10px 14px;overflow-x:auto}
+nav button{border-radius:8px;white-space:nowrap;min-height:36px;padding:6px 12px}
+nav button.on{background:var(--ink);color:#000}
+main{max-width:1280px;margin:0 auto;padding:0 14px 40px}
+#player{display:none;margin:10px 0 20px}
+#player .frame{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+#player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#player h2{font-size:18px;margin:12px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--dim)}
+.row button{border-radius:18px;min-height:36px;padding:6px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px 14px}
+.card{cursor:pointer}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:var(--panel);display:block}
+.card h3{font-size:15px;margin:8px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card p{margin:0;color:var(--dim);font-size:13px}
+.note{color:var(--dim);padding:20px 0}
+.set{background:var(--panel);border-radius:12px;padding:16px;margin:10px 0}
+.set input{border-radius:8px;width:100%;margin:8px 0}
+a{color:#3ea6ff}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" id="home">My<b>Tube</b></div>
+  <form id="f"><input id="q" placeholder="Tìm kiếm hoặc dán link YouTube" autocomplete="off"><button aria-label="Tìm">🔍</button></form>
+</header>
+<nav id="tabs">
+  <button data-t="home" class="on">Trang chủ</button>
+  <button data-t="later">Xem sau</button>
+  <button data-t="hist">Lịch sử</button>
+  <button data-t="set">Cài đặt</button>
+</nav>
+<main>
+  <section id="player">
+    <div class="frame" id="frame"></div>
+    <h2 id="ptitle"></h2>
+    <div class="row"><span id="pch"></span><button id="laterBtn">+ Xem sau</button><a id="ytlink" target="_blank" rel="noopener">Mở trên YouTube</a></div>
+  </section>
+  <div id="list"></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let key=load('mt_key',''),later=load('mt_later',[]),hist=load('mt_hist',[]),cur=null,tab='home';
+
+const idFrom=s=>{s=s.trim();if(/^[\w-]{11}$/.test(s))return s;
+  const m=s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);return m?m[1]:null};
+const thumb=id=>`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+
+function card(v){return `<div class="card" data-id="${esc(v.id)}" data-t="${esc(v.title)}" data-c="${esc(v.ch)}">
+  <img loading="lazy" src="${esc(v.img||thumb(v.id))}" alt=""><h3>${esc(v.title)}</h3><p>${esc(v.ch)}</p></div>`}
+function grid(arr,empty){$('list').innerHTML=arr.length?`<div class="grid">${arr.map(card).join('')}</div>`:`<p class="note">${empty}</p>`}
+
+async function api(path){
+  const r=await fetch(`https://www.googleapis.com/youtube/v3/${path}&key=${encodeURIComponent(key)}`);
+  const j=await r.json();if(j.error)throw new Error(j.error.message);return j.items||[]}
+const map=(it,id)=>({id,title:it.snippet.title,ch:it.snippet.channelTitle,img:it.snippet.thumbnails?.medium?.url});
+
+async function home(){
+  if(!key){$('list').innerHTML=`<p class="note">Dán link YouTube vào ô trên cùng để xem ngay.<br>Muốn có <b>tìm kiếm</b> và <b>video thịnh hành</b>, vào <b>Cài đặt</b> nhập YouTube API key (miễn phí).</p>`;return}
+  $('list').innerHTML='<p class="note">Đang tải video thịnh hành…</p>';
+  try{grid((await api('videos?part=snippet&chart=mostPopular&regionCode=VN&maxResults=24')).map(i=>map(i,i.id)),'Không có video.')}
+  catch(e){$('list').innerHTML=`<p class="note">Lỗi: ${esc(e.message)}</p>`}
+}
+async function search(q){
+  if(!key){$('list').innerHTML='<p class="note">Cần API key để tìm kiếm (vào Cài đặt). Hoặc dán link video.</p>';return}
+  $('list').innerHTML='<p class="note">Đang tìm…</p>';
+  try{grid((await api(`search?part=snippet&type=video&maxResults=24&q=${encodeURIComponent(q)}`)).map(i=>map(i,i.id.videoId)),'Không tìm thấy.')}
+  catch(e){$('list').innerHTML=`<p class="note">Lỗi: ${esc(e.message)}</p>`}
+}
+function settings(){
+  $('list').innerHTML=`<div class="set"><b>YouTube API key</b>
+  <input id="k" type="password" value="${esc(key)}" placeholder="AIza…">
+  <button id="ks">Lưu</button> <button id="kc">Xoá lịch sử</button>
+  <p class="note">Lấy key miễn phí: vào <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a> → bật “YouTube Data API v3” → Credentials → Create API key. Key chỉ lưu trong trình duyệt của bạn.</p></div>`;
+  $('ks').onclick=()=>{key=$('k').value.trim();save('mt_key',key);show('home')};
+  $('kc').onclick=()=>{hist=[];save('mt_hist',hist);$('kc').textContent='Đã xoá'};
+}
+function show(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  if(t==='home')home();else if(t==='later')grid(later,'Chưa có video nào trong Xem sau.');
+  else if(t==='hist')grid(hist,'Chưa xem video nào.');else settings()}
+
+function play(v){cur=v;$('player').style.display='block';
+  $('frame').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  $('ptitle').textContent=v.title||'Video';$('pch').textContent=v.ch||'';
+  $('ytlink').href='https://www.youtube.com/watch?v='+encodeURIComponent(v.id);
+  $('laterBtn').textContent=later.some(x=>x.id===v.id)?'✓ Đã lưu':'+ Xem sau';
+  hist=[v,...hist.filter(x=>x.id!==v.id)].slice(0,100);save('mt_hist',hist);
+  scrollTo({top:0,behavior:'smooth'})}
+
+$('list').onclick=e=>{const c=e.target.closest('.card');if(c)play({id:c.dataset.id,title:c.dataset.t,ch:c.dataset.c})};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+$('home').onclick=()=>{$('player').style.display='none';$('frame').innerHTML='';show('home')};
+$('laterBtn').onclick=()=>{if(!cur)return;if(later.some(x=>x.id===cur.id))later=later.filter(x=>x.id!==cur.id);else later=[cur,...later];
+  save('mt_later',later);$('laterBtn').textContent=later.some(x=>x.id===cur.id)?'✓ Đã lưu':'+ Xem sau';if(tab==='later')show('later')};
+$('f').onsubmit=e=>{e.preventDefault();const q=$('q').value;if(!q.trim())return;const id=idFrom(q);
+  if(id)play({id,title:'Video',ch:''});else search(q)};
+show('home');
+}
+</script>
+</body>
+</html>
