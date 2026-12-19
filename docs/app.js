@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.5.1';
+const WEBVER='1.6.0';
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
@@ -54,7 +54,7 @@ const I={
 };
 const ic=(n,c='')=>`<svg viewBox="0 0 24 24"${c?` class="${c}"`:''}><path d="${I[n]}"/></svg>`;
 const TABS=[['home','Trang chủ','home'],['shorts','Shorts','shorts'],['subs','Kênh đăng ký','subs'],['library','Bạn','user']];
-const SIDE=[...TABS,null,['history','Lịch sử','hist'],['later','Xem sau','later'],['liked','Video đã thích','like'],['settings','Cài đặt','set']];
+const SIDE=[...TABS,null,['history','Lịch sử','hist'],['later','Xem sau','later'],['liked','Video đã thích','like'],['stats','Thời gian xem','timer'],['settings','Cài đặt','set']];
 $('nav').innerHTML=TABS.map(([h,l,i])=>`<a href="#${h}" data-h="${h}">${h==='library'?'<span class="navme" id="navme"></span>':ic(i)}<span>${l.replace('Kênh đăng ký','Đăng ký')}</span></a>`).join('');
 $('side').innerHTML=SIDE.map(t=>t&&t[0]==='library'?['library','Thư viện','lib']:t).map(t=>t?`<a href="#${t[0]}" data-h="${t[0]}">${ic(t[2])}<span>${t[1]}</span></a>`:'<hr>').join('');
 $('mx').innerHTML=ic('x');
@@ -148,9 +148,9 @@ const durTag=v=>v.live?`<span class="dur live">TRỰC TIẾP</span>`:v.dur?`<spa
 const sub=v=>v.live?[v.watching?num(v.watching)+' người đang xem':'Đang phát trực tiếp'].join(''):[views(v.views),ago(v.pub)].filter(Boolean).join(' • ');
 const href=(v,list)=>`#watch/${encodeURIComponent(v.id)}${list?'?list='+encodeURIComponent(list):''}`;
 function card(v,list){return `<a class="card" href="${href(v,list)}"><div class="th">${timg(v,1)}${durTag(v)}${prog(v.id,v.dur)}</div>
-  <div class="meta">${avatar(v.ch,v.chId)}<div><h3>${esc(v.title)}</h3><p>${esc(v.ch||'')}</p><p>${sub(v)}</p>${v.why?`<span class="why">${esc(v.why)}</span>`:''}</div></div></a>`}
-const grid=(arr,list)=>`<div class="grid">${arr.map(v=>card(v,list)).join('')}</div>`;
-const hscroll=arr=>`<div class="hscroll">${arr.map(v=>card(v)).join('')}</div>`;
+  <div class="meta">${avatar(v.ch,v.chId)}<div><h3>${esc(v.title)}</h3><p>${esc(v.ch||'')}</p><p>${sub(v)}</p>${v.why?`<span class="why">${esc(v.why)}</span>`:''}</div><button class="cmenu" data-menu="${esc(v.id)}" aria-label="Tuỳ chọn">${ic('more').replace('<svg','<svg style="transform:rotate(90deg)"')}</button></div></a>`}
+const grid=(arr,list)=>`<div class="grid">${arr.filter(okV).map(v=>card(v,list)).join('')}</div>`;
+const hscroll=arr=>`<div class="hscroll">${arr.filter(okV).map(v=>card(v)).join('')}</div>`;
 function row(v,list,cur){return `<a class="row${cur?' cur':''}" href="${href(v,list)}"><div class="th">${timg(v,1)}${durTag(v)}${prog(v.id,v.dur)}</div><div><h3>${esc(v.title)}</h3><p>${esc(v.ch||'')}</p><p>${sub(v)}</p></div></a>`}
 function plCard(p){return `<a class="card" href="#playlist/${encodeURIComponent(p.id)}"><div class="th"><img loading="lazy" src="${esc(p.img||'')}" alt=""><div class="plc">${ic('list')}<span>${p.count??''} video</span></div></div>
   <div class="meta"><div><h3>${esc(p.title)}</h3><p>${esc(p.ch||'')}${p.priv?' • '+esc(p.priv):''}</p><p style="font-weight:600">Xem toàn bộ danh sách phát</p></div></div></a>`}
@@ -298,6 +298,7 @@ async function myPlaylists(force){const c=!force&&cache.get('my_pls',10*6e4);if(
 async function viewLibrary(){const t=fresh();
   const h=S.hist.filter(x=>!x.short);
   V.innerHTML=`<div class="who" style="margin-top:16px">${avatar(S.user?.name||'Bạn',null,S.user?.img)}<div style="flex:1"><b style="font-size:20px">${esc(loggedIn()?S.user?.name||'Tài khoản Google':'Chưa đăng nhập')}</b><p style="margin:0;color:var(--dim);font-size:13px">${loggedIn()?'Đã đăng nhập Google':'Đăng nhập để dùng đầy đủ tính năng'}</p></div><a class="btn" href="#settings">${ic('set')}Cài đặt</a></div>${loggedIn()?'':'<button class="btn pri" data-login style="margin-bottom:6px">Đăng nhập Google</button>'}
+  <a class="btn" href="#stats" style="margin-top:4px">${ic('timer')}Thời gian xem hôm nay: ${Math.round((S.stats[dayKey()]?.s||0)/60)} phút</a>
   <h2 class="sec">Lịch sử <a class="more" href="#history">Xem tất cả</a></h2>${h.length?hscroll(h.slice(0,12)):'<p style="color:var(--dim)">Chưa xem video nào.</p>'}
   <h2 class="sec">Xem sau <small>${S.later.length} video</small><a class="more" href="#later">Xem tất cả</a></h2>${S.later.length?hscroll(S.later.slice(0,12)):'<p style="color:var(--dim)">Bấm “Lưu” khi xem video để thêm vào đây.</p>'}
   <h2 class="sec">Video đã thích <a class="more" href="#liked">Xem tất cả</a></h2><div id="lk">${loggedIn()?'<p style="color:var(--dim)">Đang tải…</p>':'<p style="color:var(--dim)">Đăng nhập Google để xem video bạn đã thích.</p>'}</div>
@@ -411,7 +412,7 @@ async function saveDialog(v){
   dialog(`<h3>Lưu video vào…</h3><label><input type="checkbox" data-pl="LATER" ${inLater?'checked':''}> Xem sau</label><div id="dpl">${loggedIn()?'<p style="color:var(--dim)">Đang tải danh sách phát…</p>':'<p style="color:var(--dim);font-size:13px">Đăng nhập Google để lưu vào danh sách phát YouTube của bạn.</p>'}</div>
     <div class="f">${loggedIn()?'<button class="btn" id="dnew">+ Danh sách mới</button>':''}<button class="btn pri" data-close>Xong</button></div>`,async(root,close)=>{
     root.addEventListener('change',async e=>{const c=e.target.closest('[data-pl]');if(!c)return;const pl=c.dataset.pl;
-      if(pl==='LATER'){S.later=c.checked?[{id:v.id,title:v.title,ch:v.ch,chId:v.chId,img:v.img,dur:v.dur,views:v.views,pub:v.pub},...S.later.filter(x=>x.id!==v.id)]:S.later.filter(x=>x.id!==v.id);save('mt_later',S.later);toast(c.checked?'Đã lưu vào Xem sau':'Đã bỏ khỏi Xem sau');updSave();return}
+      if(pl==='LATER'){await laterSet(v,c.checked);toast(c.checked?'Đã lưu vào Xem sau':'Đã bỏ khỏi Xem sau');return}
       c.disabled=true;try{if(c.checked){await api('playlistItems?part=snippet',{method:'POST',auth:1,body:{snippet:{playlistId:pl,resourceId:{kind:'youtube#video',videoId:v.id}}}});toast('Đã thêm vào danh sách')}
         else{const[it]=await api(`playlistItems?part=id&playlistId=${pl}&videoId=${v.id}`,{auth:1});if(it)await api(`playlistItems?id=${it.id}`,{method:'DELETE',auth:1});toast('Đã xoá khỏi danh sách')}
         localStorage.removeItem('mt_c_pl_'+pl);localStorage.removeItem('mt_c_my_pls')}catch(er){toast(errMsg(er));c.checked=!c.checked}c.disabled=false});
@@ -452,13 +453,14 @@ const P={yt:null,id:null,v:null,list:null,next:[],mode:'none',tick:null,state:-1
   savePos(){try{if(this.yt&&this.id){const d=Math.floor(this.yt.getDuration()),c=Math.floor(this.yt.getCurrentTime());if(d)histUpd(this.id,{pos:c,dur:d})}}catch{}},
   onState(st){this.state=st;try{app&&app.setPlaying(st===1)}catch{}
     $('mpp').innerHTML=ic(st===1?'pause':'play');$('c_play').innerHTML=ic(st===1?'pause':'play');if(st===2||st===0)window.mtCtl&&mtCtl(true);else if(st===1)window.mtCtl&&mtCtl($('ctl').classList.contains('show'));clearInterval(this.tick);
-    if(st===1){stopShort();const d=this.yt.getVideoData?.();if(d&&this.v&&(!this.v.title||!this.v.ch)){this.v.title=this.v.title||d.title;this.v.ch=this.v.ch||d.author;histUpd(this.id,{title:this.v.title,ch:this.v.ch});fillWatchMeta();this.mini()}
+    if(st===1){stopShort();applyPrefs();const d=this.yt.getVideoData?.();if(d&&this.v&&(!this.v.title||!this.v.ch)){this.v.title=this.v.title||d.title;this.v.ch=this.v.ch||d.author;histUpd(this.id,{title:this.v.title,ch:this.v.ch});fillWatchMeta();this.mini()}
       this.tick=setInterval(()=>this.savePos(),5000)}
     if(st===2)this.savePos();
     if(st===0){try{const d=Math.floor(this.yt.getDuration());histUpd(this.id,{pos:d,dur:d})}catch{}
       if(O.loop){try{this.yt.seekTo(0,true);this.yt.playVideo()}catch{}return}
       if(O.sleepEnd){O.sleepEnd=false;toast('Hẹn giờ: đã dừng sau video này');return}
-      const n=this.next[0];if(S.auto&&n){if(this.mode==='full')location.hash=href(n,this.list);else{histAdd(n);this.play(n,0,this.list);this.next=this.next.slice(1);this.mini()}}}},
+      const q=S.queue.length?takeQueue():null;const n=q||(S.auto?this.next[0]:null);
+      if(n){if(this.mode==='full')location.hash=href(n,q?null:this.list);else{histAdd(n);this.play(n,0,q?null:this.list);if(!q)this.next=this.next.slice(1);this.mini()}}}},
   pause(){try{this.yt&&this.yt.pauseVideo()}catch{}},
   toggle(){try{this.state===1?this.yt.pauseVideo():this.yt.playVideo()}catch{}},
   close(){FS.exit();this.savePos();try{this.yt.stopVideo()}catch{}this.id=null;this.v=null;this.setMode('none');try{app&&app.setPlaying(false)}catch{}},
@@ -520,7 +522,7 @@ function optionsSheet(page='main'){
       else if(k==='save')saveDialog(P.v||{id:P.id});
       else if(k==='loop'){O.loop=!O.loop;toast(O.loop?'Đã bật lặp lại video':'Đã tắt lặp lại')}
       else optionsSheet(k)}
-    if(r){try{yt.setPlaybackRate(+r.dataset.rate)}catch{}close();toast('Tốc độ '+(+r.dataset.rate===1?'bình thường':r.dataset.rate+'x'))}
+    if(r){try{yt.setPlaybackRate(+r.dataset.rate)}catch{}PR.rate=+r.dataset.rate;savePR();close();toast('Tốc độ '+(+r.dataset.rate===1?'bình thường':r.dataset.rate+'x'))}
     if(sl){const m=+sl.dataset.sleep;clearTimeout(O.sleepT);O.sleepAt=0;O.sleepEnd=false;
       if(m>0){O.sleepAt=Date.now()+m*6e4;O.sleepT=setTimeout(()=>{P.pause();O.sleepAt=0;toast('Hẹn giờ: đã dừng video')},m*6e4)}
       else if(m<0)O.sleepEnd=true;
@@ -532,7 +534,7 @@ async function ccSheet(){const yt=P.yt;let list=[];
   const close=dialog(`<h3>Phụ đề</h3><button class="opt${!O.cc?' sel':''}" data-l="">${!O.cc?ic('check'):'<svg></svg>'}<span>Tắt</span></button>`
     +list.map(t=>{const n=t.displayName||t.languageName||t.languageCode;return `<button class="opt${O.cc===n?' sel':''}" data-l="${esc(t.languageCode)}" data-n="${esc(n)}">${O.cc===n?ic('check'):'<svg></svg>'}<span>${esc(n)}</span></button>`}).join(''),
     root=>{root.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;
-      try{if(!b.dataset.l){yt.unloadModule('captions');O.cc=''}else{yt.loadModule('captions');yt.setOption('captions','track',{languageCode:b.dataset.l});O.cc=b.dataset.n}}catch{}
+      try{if(!b.dataset.l){yt.unloadModule('captions');O.cc=''}else{yt.loadModule('captions');yt.setOption('captions','track',{languageCode:b.dataset.l});O.cc=b.dataset.n}}catch{}PR.cc=b.dataset.l||'';savePR();
       close();toast(O.cc?'Phụ đề: '+O.cc:'Đã tắt phụ đề')})})}
 function lockScreen(){const d=document.createElement('div');d.className='lock';
   d.innerHTML=`<button>${ic('lock')}Giữ để mở khoá</button>`;document.body.appendChild(d);rect(0,0,0,0);toast('Đã khoá màn hình. Giữ nút để mở khoá');
@@ -589,8 +591,9 @@ async function viewWatch(arg){const t=fresh();
    <div class="desc" id="desc" hidden></div><div id="chap" hidden></div>
    <div class="cteaser" id="ctz"><b>Bình luận<small id="ctc"></small></b><p id="ctp"><span style="color:var(--dim)">Bấm để xem bình luận</span></p><div class="cfake">${avatar(S.user?.name||'Bạn',null,S.user?.img)}<span>Chia sẻ suy nghĩ của bạn…</span></div></div>
    <section class="cm" id="cm"></section></div>
-   <aside class="up"><div id="plbox"></div><h2 id="uph">Tiếp theo</h2><div id="up">${'<div class="row skel"><div class="th"></div><div><h3></h3><p></p></div></div>'.repeat(5)}</div></aside></div>`;
+   <aside class="up"><div id="qbox"></div><div id="plbox"></div><h2 id="uph">Tiếp theo</h2><div id="up">${'<div class="row skel"><div class="th"></div><div><h3></h3><p></p></div></div>'.repeat(5)}</div></aside></div>`;
   scrollTo({top:0});
+  if(S.queue.some(x=>x.id===id)){S.queue=S.queue.filter(x=>x.id!==id);saveQ()}renderQueue();
   const isNew=P.id!==id;
   P.setMode('full');requestAnimationFrame(()=>P.layout());
   if(isNew)histAdd({id,title:v.title,ch:v.ch,chId:v.chId,img:v.img,dur:v.dur});
@@ -632,7 +635,7 @@ async function viewWatch(arg){const t=fresh();
     else if(v.chId){const same=(await chanVideos(v.chId)).items.filter(x=>x.id!==id);const rec=(await recommend()).filter(x=>x.id!==id&&x.chId!==v.chId);
       const seen=watched();const a=same.filter(x=>!seen.has(x.id)),b=rec;
       const ids=new Set();for(let i=0;up.length<24&&(i<a.length||i<b.length);i++)for(const x of[a[i],b[i]])if(x&&!ids.has(x.id)){ids.add(x.id);up.push(x)}}
-    if(!alive(t))return;P.next=up.map(x=>x);
+    if(!alive(t))return;up=up.filter(okV);P.next=up.map(x=>x);
     $('up').innerHTML=up.length?up.map(x=>row(x,list)).join(''):`<p style="color:var(--dim)">Chưa có gợi ý.</p>`}catch(e){if(alive(t))$('up').innerHTML=`<p style="color:var(--dim)">${esc(errMsg(e))}</p>`}}
 let updSave=()=>{};
 function minimize(){if(depth>0)history.back();else location.hash='#home'}
@@ -696,6 +699,7 @@ function viewSettings(){fresh();
   <div class="card2"><h3>Phát video</h3>
    <label class="sw"><span>Tự phát video tiếp theo</span><input type="checkbox" id="au" ${S.auto?'checked':''}></label>
    <label class="sw"><span>Lưu lịch sử xem</span><input type="checkbox" id="ph" ${S.pause?'':'checked'}></label></div>
+  ${extraSettings()}
   <div class="card2"><h3>Dữ liệu</h3><p>${S.hist.length} video trong lịch sử • ${S.later.length} video xem sau</p><button class="btn" id="cc">Làm mới gợi ý &amp; bộ nhớ đệm</button></div>
   <p style="color:var(--dim);font-size:12.5px;max-width:760px">Phiên bản giao diện: <b>${WEBVER}</b>${app?` • APK: <b>${(()=>{try{return esc(app.version())}catch{return 'cũ (cần cập nhật)'}})()}</b>`:''}. Video phát qua trình phát nhúng chính thức của YouTube; quảng cáo (nếu có) do YouTube quyết định. Video dừng khi tắt màn hình.</p>`;
   $('lo')&&($('lo').onclick=()=>{logout();viewSettings();toast('Đã đăng xuất')});
@@ -703,7 +707,194 @@ function viewSettings(){fresh();
   $('ks').onclick=()=>{S.key=$('k').value.trim();save('mt_key',S.key);toast('Đã lưu key')};
   $('au').onchange=e=>{S.auto=e.target.checked;save('mt_auto',S.auto)};
   $('ph').onchange=e=>{S.pause=!e.target.checked;save('mt_pausehist',S.pause)};
-  $('cc').onclick=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('mt_c_')).forEach(k=>localStorage.removeItem(k))}catch{}toast('Đã làm mới')}}
+  $('cc').onclick=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('mt_c_')).forEach(k=>localStorage.removeItem(k))}catch{}toast('Đã làm mới')};
+  bindExtraSettings()}
+
+/* ================= extra features ================= */
+/* ---------- preferences, hidden videos, blocked channels, queue, stats ---------- */
+const PR=Object.assign({rate:1,cc:'',hideShorts:false,breakMin:0,syncLater:false,laterPl:'',notify:false,notifyH:3},load('mt_prefs',{}));
+const savePR=()=>save('mt_prefs',PR);
+S.hidden=load('mt_hidden',[]);S.blocked=load('mt_blocked',[]);S.queue=load('mt_queue',[]);S.stats=load('mt_stats',{});
+const shortish=v=>(v.dur&&v.dur<=60&&!v.live)||/#shorts?\b/i.test(v.title||'');
+function okV(v){return v&&!S.hidden.includes(v.id)&&!(v.chId&&S.blocked.some(b=>b.id===v.chId))&&!(PR.hideShorts&&shortish(v))}
+document.body.classList.toggle('noshorts',PR.hideShorts);
+const slim=v=>({id:v.id,title:v.title,ch:v.ch,chId:v.chId,img:v.img,dur:v.dur,views:v.views,pub:v.pub});
+
+/* ---------- Xem sau (with optional sync to a private YouTube playlist) ---------- */
+const LATER_TITLE='MyTube · Xem sau';
+async function laterPl(){if(PR.laterPl)return PR.laterPl;
+  const pls=await myPlaylists(true);let p=pls.find(x=>x.title===LATER_TITLE);
+  if(!p){const r=await api('playlists?part=snippet,status',{method:'POST',auth:1,raw:true,body:{snippet:{title:LATER_TITLE,description:'Danh sách Xem sau của MyTube'},status:{privacyStatus:'private'}}});p={id:r.id}}
+  PR.laterPl=p.id;savePR();return p.id}
+async function laterSet(v,on){
+  S.later=on?[slim(v),...S.later.filter(x=>x.id!==v.id)]:S.later.filter(x=>x.id!==v.id);save('mt_later',S.later);updSave();
+  if(!(PR.syncLater&&loggedIn()))return;
+  try{const pl=await laterPl();
+    if(on)await api('playlistItems?part=snippet',{method:'POST',auth:1,body:{snippet:{playlistId:pl,resourceId:{kind:'youtube#video',videoId:v.id}}}});
+    else{const[it]=await api(`playlistItems?part=id&playlistId=${pl}&videoId=${v.id}`,{auth:1});if(it)await api(`playlistItems?id=${it.id}`,{method:'DELETE',auth:1})}
+    localStorage.removeItem('mt_c_pl_'+pl)}catch(e){toast('Chưa đồng bộ được lên YouTube: '+errMsg(e))}}
+async function syncLaterNow(){if(!loggedIn())return toast('Cần đăng nhập Google');
+  toast('Đang đồng bộ Xem sau…');
+  try{const pl=await laterPl();localStorage.removeItem('mt_c_pl_'+pl);const remote=(await plItems(pl,true)).items;
+    const rid=new Set(remote.map(x=>x.id)),lid=new Set(S.later.map(x=>x.id));let up=0,down=0;
+    for(const v of remote)if(!lid.has(v.id)){S.later.push(slim(v));down++}
+    for(const v of S.later)if(!rid.has(v.id)){await api('playlistItems?part=snippet',{method:'POST',auth:1,body:{snippet:{playlistId:pl,resourceId:{kind:'youtube#video',videoId:v.id}}}});up++}
+    save('mt_later',S.later);localStorage.removeItem('mt_c_pl_'+pl);toast(`Đã đồng bộ: tải lên ${up}, lấy về ${down} video`)}
+  catch(e){toast('Lỗi đồng bộ: '+errMsg(e))}}
+
+/* ---------- queue ---------- */
+const saveQ=()=>save('mt_queue',S.queue);
+function queueAdd(v,next){S.queue=S.queue.filter(x=>x.id!==v.id);next?S.queue.unshift(slim(v)):S.queue.push(slim(v));saveQ();
+  if(!P.id){location.hash=href(S.queue.shift());saveQ();return}
+  toast(next?'Sẽ phát tiếp theo':'Đã thêm vào hàng đợi ('+S.queue.length+')');renderQueue()}
+function takeQueue(){const v=S.queue.shift();saveQ();return v}
+function renderQueue(){const box=$('qbox');if(!box)return;
+  box.innerHTML=S.queue.length?`<div class="card2" style="margin:0 0 14px;padding:12px"><div style="display:flex;align-items:center;gap:8px"><b style="margin-right:auto">Hàng đợi · ${S.queue.length} video</b><button class="btn" id="qclr" style="height:32px">Xoá</button></div>
+    <div style="margin-top:8px">${S.queue.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center"><div style="flex:1">${row(x)}</div><button class="ib" data-qrm="${i}" aria-label="Bỏ khỏi hàng đợi">${ic('x')}</button></div>`).join('')}</div></div>`:'';
+  $('qclr')&&($('qclr').onclick=()=>{S.queue=[];saveQ();renderQueue()});
+  box.onclick=e=>{const b=e.target.closest('[data-qrm]');if(b){e.preventDefault();S.queue.splice(+b.dataset.qrm,1);saveQ();renderQueue()}}}
+
+/* ---------- ⋮ menu / long-press on video cards ---------- */
+function cardMenu(id){const v=S.meta[id]||S.hist.find(h=>h.id===id)||S.later.find(h=>h.id===id)||{id};
+  const inL=S.later.some(x=>x.id===id);
+  const o=(a,i,l,sub='')=>`<button class="opt" data-m="${a}">${ic(i)}<span>${l}${sub?`<small>${sub}</small>`:''}</span></button>`;
+  const close=dialog(`<div class="grab"></div><p style="margin:0 0 6px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(v.title||'Video')}</p>`
+    +o('next','play','Phát tiếp theo')+o('queue','list','Thêm vào hàng đợi')+o('later','later',inL?'Bỏ khỏi Xem sau':'Lưu vào Xem sau')
+    +o('save','add','Lưu vào danh sách phát')+o('share','share','Chia sẻ')
+    +o('hide','x','Không quan tâm','Ẩn video này')+(v.chId?o('block','user','Không đề xuất kênh này',esc(v.ch||'')):''),
+    root=>root.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;close();await sleep(200);
+      if(m==='next')queueAdd(v,true);else if(m==='queue')queueAdd(v,false);
+      else if(m==='later'){await laterSet(v,!inL);toast(inL?'Đã bỏ khỏi Xem sau':'Đã lưu vào Xem sau')}
+      else if(m==='save')saveDialog(v);else if(m==='share')share(id,shortish(v));
+      else if(m==='hide'){S.hidden=[id,...S.hidden].slice(0,2000);save('mt_hidden',S.hidden);dropCards(x=>x===id);toast('Đã ẩn video. Bỏ ẩn trong Cài đặt')}
+      else if(m==='block'){S.blocked=[{id:v.chId,name:v.ch},...S.blocked.filter(x=>x.id!==v.chId)];save('mt_blocked',S.blocked);dropCards(null,v.chId);toast('Sẽ không đề xuất '+(v.ch||'kênh này')+' nữa')}}))}
+function dropCards(fid,chId){document.querySelectorAll('#view .card[href^="#watch/"],#view .row[href^="#watch/"]').forEach(c=>{const id=decodeURIComponent(c.getAttribute('href').slice(7).split('?')[0]);
+  const v=S.meta[id]||{};if((fid&&fid(id))||(chId&&v.chId===chId))c.remove()})}
+{
+  let lpT=null,lpFired=false,lpXY=null;
+  document.addEventListener('click',e=>{const m=e.target.closest('[data-menu]');if(m){e.preventDefault();e.stopPropagation();cardMenu(m.dataset.menu);return}
+    if(lpFired&&e.target.closest('.card,.row')){e.preventDefault();e.stopPropagation();lpFired=false}},true);
+  document.addEventListener('pointerdown',e=>{const c=e.target.closest('#view .card[href^="#watch/"],#view .row[href^="#watch/"]');if(!c||e.button>0)return;lpFired=false;lpXY=[e.clientX,e.clientY];
+    lpT=setTimeout(()=>{lpFired=true;navigator.vibrate?.(20);cardMenu(decodeURIComponent(c.getAttribute('href').slice(7).split('?')[0]))},550)},true);
+  const cancel=e=>{if(lpT&&(!lpXY||e.type!=='pointermove'||Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>10)){clearTimeout(lpT);lpT=null}};
+  for(const ev of['pointerup','pointercancel','pointermove'])document.addEventListener(ev,cancel,true);
+  document.addEventListener('contextmenu',e=>{if(e.target.closest('#view .card,#view .row'))e.preventDefault()});
+}
+
+/* ---------- search suggestions while typing ---------- */
+{
+  const box=document.createElement('div');box.className='sugg';box.id='sugg';box.hidden=true;document.body.appendChild(box);
+  let tm=null,n=0;
+  const render=(items,q)=>{if(!items.length){box.hidden=true;return}
+    box.innerHTML=items.map(([t,kind])=>`<div class="sg"><button class="sgt" data-q="${esc(t)}">${ic(kind)}<span>${q&&t.toLowerCase().startsWith(q.toLowerCase())?`${esc(t.slice(0,q.length))}<b>${esc(t.slice(q.length))}</b>`:esc(t)}</span></button><button class="ib sgf" data-f="${esc(t)}" aria-label="Điền vào ô tìm kiếm">${ic('back').replace('<svg','<svg style="transform:rotate(45deg)"')}</button></div>`).join('');
+    box.hidden=false};
+  const fetchS=q=>new Promise(res=>{const cb='__sg'+(++n);const s=document.createElement('script');const to=setTimeout(()=>{delete window[cb];s.remove();res([])},2500);
+    window[cb]=d=>{clearTimeout(to);delete window[cb];s.remove();res((d?.[1]||[]).map(x=>Array.isArray(x)?x[0]:x))};
+    s.src=`https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&hl=vi&gl=vn&q=${encodeURIComponent(q)}&callback=${cb}`;s.onerror=()=>{clearTimeout(to);res([])};document.head.appendChild(s)});
+  const update=async()=>{const q=$('q').value.trim();if(document.activeElement!==$('q')){box.hidden=true;return}
+    const recent=S.qhist.filter(x=>!q||x.toLowerCase().includes(q.toLowerCase())).slice(0,q?3:8).map(x=>[x,'hist']);
+    if(!q||idFrom(q))return render(idFrom(q)?[]:recent,q);
+    const my=++n;const sg=await fetchS(q);if(my<n-1||$('q').value.trim()!==q)return;
+    render([...recent,...sg.filter(x=>!recent.some(r=>r[0]===x)).slice(0,10).map(x=>[x,'search'])],q)};
+  $('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(update,160)});
+  $('q').addEventListener('focus',()=>setTimeout(update,50));
+  $('q').addEventListener('blur',()=>setTimeout(()=>box.hidden=true,180));
+  box.addEventListener('pointerdown',e=>e.preventDefault());
+  box.addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){$('q').value=f.dataset.f+' ';$('q').focus();update();return}
+    const t=e.target.closest('[data-q]');if(t){$('q').value=t.dataset.q;box.hidden=true;$('sform').requestSubmit()}});
+  window.mtHideSugg=()=>{box.hidden=true};
+}
+
+/* ---------- remember speed and captions; apply on every new video ---------- */
+let applied=null;
+async function applyPrefs(){if(!P.yt||applied===P.id)return;applied=P.id;const yt=P.yt;
+  try{if(PR.rate&&PR.rate!==1)yt.setPlaybackRate(PR.rate)}catch{}
+  if(PR.cc){try{yt.loadModule('captions');let list=[];for(let i=0;i<12&&!(list=yt.getOption('captions','tracklist')||[]).length;i++)await sleep(300);
+    const tr=list.find(x=>x.languageCode===PR.cc)||list.find(x=>x.languageCode.split('-')[0]===PR.cc.split('-')[0]);
+    if(tr){yt.setOption('captions','track',{languageCode:tr.languageCode});O.cc=tr.displayName||tr.languageName||tr.languageCode}else yt.unloadModule('captions')}catch{}}}
+
+/* ---------- watch-time stats and break reminder ---------- */
+const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let runSec=0,lastPlay=0;
+setInterval(()=>{const playing=(P.state===1&&P.id)||(shortP&&location.hash.startsWith('#shorts'));if(!playing)return;
+  const k=dayKey();const d=S.stats[k]||(S.stats[k]={s:0,ch:{}});d.s+=5;
+  const v=P.v;if(v&&v.chId){const c=d.ch[v.chId]||(d.ch[v.chId]=[v.ch||'',0]);c[1]+=5;if(v.ch)c[0]=v.ch}
+  const ks=Object.keys(S.stats).sort();if(ks.length>60)for(const x of ks.slice(0,ks.length-60))delete S.stats[x];
+  save('mt_stats',S.stats);
+  if(Date.now()-lastPlay>5*6e4)runSec=0;lastPlay=Date.now();runSec+=5;
+  if(PR.breakMin&&runSec>=PR.breakMin*60){runSec=0;P.pause();try{shortP?.p.pauseVideo()}catch{}if(FS.on)FS.exit();
+    dialog(`<div class="grab"></div><h3>Nghỉ ngơi chút nhé 🌿</h3><p style="color:var(--dim)">Bạn đã xem liên tục ${PR.breakMin} phút. Đứng dậy vươn vai, uống nước rồi xem tiếp.</p><div class="f"><a class="btn" href="#stats" data-close>Xem thống kê</a><button class="btn pri" data-close id="goon">Xem tiếp</button></div>`,
+      (root)=>{$('goon').onclick=()=>P.yt&&P.yt.playVideo()})}},5000);
+function viewStats(){fresh();
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return d});
+  const mins=days.map(d=>Math.round((S.stats[dayKey(d)]?.s||0)/60));const max=Math.max(30,...mins);
+  const today=mins[6],week=mins.reduce((a,b)=>a+b,0);
+  const ch={};for(const d of days){const x=S.stats[dayKey(d)];if(x)for(const[id,[nm,s]]of Object.entries(x.ch)){ch[id]=ch[id]||[nm,0];ch[id][1]+=s;if(nm)ch[id][0]=nm}}
+  const top=Object.entries(ch).sort((a,b)=>b[1][1]-a[1][1]).slice(0,8);const tmax=top[0]?.[1][1]||1;
+  const fm=m=>m>=60?`${Math.floor(m/60)} giờ ${m%60} phút`:`${m} phút`;
+  V.innerHTML=`<h2 class="sec">Thời gian xem</h2>
+  <div class="stats"><div><small>Hôm nay</small><b>${fm(today)}</b></div><div><small>7 ngày qua</small><b>${fm(week)}</b></div><div><small>Trung bình/ngày</small><b>${fm(Math.round(week/7))}</b></div></div>
+  <div class="card2" style="max-width:none"><h3>7 ngày gần đây</h3><div class="bars">${days.map((d,i)=>`<div class="bar"><span>${mins[i]}′</span><i style="height:${mins[i]/max*100}%"></i><small>${i===6?'Nay':d.toLocaleDateString('vi-VN',{weekday:'short'}).replace('Th ','T')}</small></div>`).join('')}</div></div>
+  <div class="card2" style="max-width:none"><h3>Kênh xem nhiều nhất tuần này</h3>${top.length?top.map(([id,[nm,s]])=>`<a class="trow" href="#channel/${esc(id)}">${avatar(nm,id)}<span class="tn">${esc(nm||'Kênh')}</span><span class="tb"><i style="width:${s/tmax*100}%"></i></span><b>${fm(Math.round(s/60))}</b></a>`).join(''):'<p>Chưa có dữ liệu. Xem vài video rồi quay lại nhé.</p>'}</div>
+  <div class="card2"><h3>Nhắc nghỉ</h3><p>Tự dừng video và nhắc bạn nghỉ sau khi xem liên tục.</p>
+   <select class="chip" id="brk">${[[0,'Tắt'],[30,'Sau 30 phút'],[45,'Sau 45 phút'],[60,'Sau 1 giờ'],[90,'Sau 1 giờ 30'],[120,'Sau 2 giờ']].map(([v,l])=>`<option value="${v}"${PR.breakMin===v?' selected':''}>${l}</option>`).join('')}</select></div>`;
+  $('brk').onchange=e=>{PR.breakMin=+e.target.value;savePR();runSec=0;toast(PR.breakMin?'Sẽ nhắc nghỉ sau '+PR.breakMin+' phút xem liên tục':'Đã tắt nhắc nghỉ')}}
+
+/* ---------- backup & restore ---------- */
+function backupText(){return JSON.stringify({app:'MyTube',v:1,at:new Date().toISOString(),hist:S.hist,later:S.later,qhist:S.qhist,hidden:S.hidden,blocked:S.blocked,stats:S.stats,
+  prefs:{...PR,laterPl:''},auto:S.auto})}
+function restoreFrom(txt){const d=JSON.parse(txt);if(d.app!=='MyTube')throw new Error('Không phải bản sao lưu MyTube');
+  const byId=new Map(S.hist.map(h=>[h.id,h]));for(const h of d.hist||[]){const o=byId.get(h.id);if(!o||h.t>o.t)byId.set(h.id,h)}
+  S.hist=[...byId.values()].sort((a,b)=>b.t-a.t).slice(0,500);save('mt_hist2',S.hist);
+  const lid=new Set(S.later.map(x=>x.id));S.later=[...S.later,...(d.later||[]).filter(x=>!lid.has(x.id))];save('mt_later',S.later);
+  S.qhist=[...new Set([...(S.qhist||[]),...(d.qhist||[])])].slice(0,15);save('mt_qhist',S.qhist);
+  S.hidden=[...new Set([...S.hidden,...(d.hidden||[])])];save('mt_hidden',S.hidden);
+  for(const b of d.blocked||[])if(!S.blocked.some(x=>x.id===b.id))S.blocked.push(b);save('mt_blocked',S.blocked);
+  for(const[k,v]of Object.entries(d.stats||{}))if(!S.stats[k]||v.s>S.stats[k].s)S.stats[k]=v;save('mt_stats',S.stats);
+  Object.assign(PR,d.prefs||{},{laterPl:PR.laterPl});savePR();if(typeof d.auto==='boolean'){S.auto=d.auto;save('mt_auto',S.auto)}
+  document.body.classList.toggle('noshorts',PR.hideShorts)}
+
+/* ---------- new-video notifications (Android app) ---------- */
+async function pushNotifyConfig(){if(!(app&&app.setNotify))return;
+  let chans=[];
+  if(PR.notify){try{chans=loggedIn()?(await mySubs()).slice(0,40).map(c=>({id:c.id,name:c.name})):topChannels(15).map(c=>({id:c.id,name:c.name}))}catch{chans=topChannels(15)}
+    if(chans.length)save('mt_notify_ch',chans);else chans=load('mt_notify_ch',[])}
+  try{app.setNotify(JSON.stringify({on:PR.notify&&!!S.key,key:S.key,hours:PR.notifyH,channels:chans}))}catch{}}
+
+/* ---------- extra settings cards ---------- */
+function extraSettings(){
+  const hasNotify=!!(app&&app.setNotify);
+  return `<div class="card2"><h3>Tuỳ chọn xem</h3>
+    <label class="sw"><span>Ẩn Shorts<small style="display:block;color:var(--dim)">Bỏ tab Shorts và video ngắn khỏi trang chủ, tìm kiếm</small></span><input type="checkbox" id="hs" ${PR.hideShorts?'checked':''}></label>
+    <p style="margin:6px 0 0">Tốc độ mặc định: <b>${PR.rate===1?'Bình thường':PR.rate+'x'}</b> • Phụ đề mặc định: <b>${PR.cc?esc(PR.cc):'Tắt'}</b><br><small>App tự nhớ lựa chọn bạn chọn trong bảng ⋯ khi xem video.</small></p>
+    <button class="btn" id="rprefs" style="margin-top:8px">Đặt lại về mặc định</button></div>
+  <div class="card2"><h3>Video đã ẩn & kênh đã chặn</h3><p>${S.hidden.length} video đã ẩn • ${S.blocked.length} kênh không đề xuất</p>
+    ${S.blocked.map(b=>`<div class="sw"><span>${esc(b.name||b.id)}</span><button class="btn" data-unblock="${esc(b.id)}" style="height:34px">Bỏ chặn</button></div>`).join('')}
+    ${S.hidden.length?'<button class="btn" id="unhide">Bỏ ẩn tất cả video</button>':''}</div>
+  <div class="card2"><h3>Đồng bộ Xem sau với YouTube</h3><p>Lưu “Xem sau” vào danh sách phát riêng tư <b>${LATER_TITLE}</b> trên tài khoản YouTube của bạn, để mở ở máy khác hay app YouTube đều thấy.</p>
+    ${loggedIn()?`<label class="sw"><span>Tự động đồng bộ</span><input type="checkbox" id="sl" ${PR.syncLater?'checked':''}></label><button class="btn" id="slnow">Đồng bộ ngay</button>`:'<button class="btn" data-login>Đăng nhập Google để bật</button>'}</div>
+  ${hasNotify?`<div class="card2"><h3>Thông báo video mới</h3><p>App kiểm tra định kỳ ${loggedIn()?'các kênh bạn đăng ký':'các kênh bạn hay xem'} và báo khi có video mới, kể cả khi không mở app. Cần API key (mỗi lần kiểm tra tốn khoảng 1 lượt/kênh).</p>
+    <label class="sw"><span>Bật thông báo</span><input type="checkbox" id="nt" ${PR.notify?'checked':''}></label>
+    <label class="sw"><span>Kiểm tra mỗi</span><select class="chip" id="nth">${[[1,'1 giờ'],[3,'3 giờ'],[6,'6 giờ'],[12,'12 giờ']].map(([v,l])=>`<option value="${v}"${PR.notifyH===v?' selected':''}>${l}</option>`).join('')}</select></label></div>`:''}
+  <div class="card2"><h3>Sao lưu & khôi phục</h3><p>Lịch sử, Xem sau, video đã ẩn, kênh đã chặn, thống kê và tuỳ chọn. Không gồm API key và tài khoản.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bkcopy">Sao chép bản sao lưu</button>${app&&app.shareText?'<button class="btn" id="bkshare">Gửi / lưu ra file</button>':''}</div>
+    <textarea id="rsin" placeholder="Dán bản sao lưu vào đây để khôi phục…" style="width:100%;min-height:90px;margin-top:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:10px;font-size:14px"></textarea>
+    <button class="btn" id="rsbtn">Khôi phục</button></div>`}
+function bindExtraSettings(){
+  $('hs').onchange=e=>{PR.hideShorts=e.target.checked;savePR();document.body.classList.toggle('noshorts',PR.hideShorts);toast(PR.hideShorts?'Đã ẩn Shorts':'Đã hiện Shorts')};
+  $('rprefs').onclick=()=>{PR.rate=1;PR.cc='';savePR();viewSettings();toast('Đã đặt lại')};
+  V.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{S.blocked=S.blocked.filter(x=>x.id!==b.dataset.unblock);save('mt_blocked',S.blocked);viewSettings();toast('Đã bỏ chặn')});
+  $('unhide')&&($('unhide').onclick=()=>{S.hidden=[];save('mt_hidden',S.hidden);viewSettings();toast('Đã bỏ ẩn tất cả')});
+  $('sl')&&($('sl').onchange=e=>{PR.syncLater=e.target.checked;savePR();if(PR.syncLater)syncLaterNow()});
+  $('slnow')&&($('slnow').onclick=syncLaterNow);
+  $('nt')&&($('nt').onchange=async e=>{if(e.target.checked&&!S.key){e.target.checked=false;return toast('Cần nhập API key trước (thông báo chạy cả khi đã hết phiên đăng nhập)')}
+    PR.notify=e.target.checked;savePR();await pushNotifyConfig();toast(PR.notify?'Đã bật thông báo video mới':'Đã tắt thông báo')});
+  $('nth')&&($('nth').onchange=e=>{PR.notifyH=+e.target.value;savePR();pushNotifyConfig()});
+  $('bkcopy').onclick=async()=>{try{await navigator.clipboard.writeText(backupText());toast('Đã sao chép. Dán vào Ghi chú/Zalo/Drive để cất')}catch{$('rsin').value=backupText();$('rsin').select();toast('Hãy sao chép đoạn chữ trong ô bên dưới')}};
+  $('bkshare')&&($('bkshare').onclick=()=>{try{app.shareText('MyTube-sao-luu-'+dayKey()+'.json',backupText())}catch{toast('Không mở được chia sẻ')}});
+  $('rsbtn').onclick=e=>{const t=$('rsin').value.trim();if(!t)return toast('Dán bản sao lưu vào ô trước');
+    if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Bấm lần nữa để khôi phục';return}
+    try{restoreFrom(t);toast('Đã khôi phục dữ liệu');viewSettings()}catch(er){toast('Bản sao lưu không hợp lệ: '+er.message);delete e.target.dataset.sure;e.target.textContent='Khôi phục'}}}
 
 /* ---------- router ---------- */
 let depth=0,prevHash=location.hash;
@@ -711,13 +902,13 @@ function route(){
   const h=location.hash.slice(1)||'home';const i=h.indexOf('/');const name=i<0?h:h.slice(0,i);const arg=i<0?'':decodeURIComponent(h.slice(i+1));
   document.querySelectorAll('.nav a,.side a').forEach(a=>a.classList.toggle('on',a.dataset.h===name));
   document.body.classList.toggle('watching',name==='watch');
-  if(dlgClose)dlgClose(true);$('dlg').innerHTML='';document.body.classList.remove('hidebars');
+  window.mtHideSugg&&mtHideSugg();if(dlgClose)dlgClose(true);$('dlg').innerHTML='';document.body.classList.remove('hidebars');
   if(name!=='shorts'){stopShort();shortIO?.disconnect()}
   if(name!=='watch')FS.exit();
   if(name!=='watch'){V.ontouchstart=V.ontouchmove=V.ontouchend=null;if(P.id){if(name==='shorts'){P.pause();P.setMode('none')}else P.setMode('mini')}P.mini()}
   if(name!=='search'){$('q').value='';document.querySelector('.top').classList.remove('searching')}else document.querySelector('.top').classList.add('searching');
   const map={watch:()=>viewWatch(arg),search:()=>viewSearch(arg),shorts:viewShorts,subs:viewSubs,library:viewLibrary,history:()=>viewHistory(),later:viewLater,liked:viewLiked,
-    settings:viewSettings,channel:()=>viewChannel(arg),playlist:()=>viewPlaylist(arg)};
+    settings:viewSettings,stats:viewStats,channel:()=>viewChannel(arg),playlist:()=>viewPlaylist(arg)};
   (map[name]||viewHome)()}
 addEventListener('hashchange',()=>{scrollMem[prevHash]=lastY;prevHash=location.hash;depth++;route()});
 let lastY=0,barY=0;addEventListener('scroll',()=>{lastY=scrollY;
@@ -778,6 +969,6 @@ function boot(){
       V.innerHTML=`<div class="authok"><h2>Đăng nhập thành công</h2><p style="color:var(--dim)">Quay lại ứng dụng MyTube để tiếp tục.</p><a class="btn pri" href="${esc(intent)}">Mở lại MyTube</a></div>`;
       renderMe();setTimeout(()=>{location.href=intent},300);return}
     else{setToken(p.get('access_token'),p.get('expires_in')).then(()=>{location.hash='#home'});renderMe();return}}
-  renderMe();route()}
+  renderMe();route();if(PR.notify)setTimeout(pushNotifyConfig,3000)}
 boot();
 }

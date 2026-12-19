@@ -50,6 +50,20 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void voiceDialog() { runOnUiThread(() -> { if (sr != null) sr.cancel(); startVoiceDialog(); }); }
         @JavascriptInterface public String version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; } }
+        @JavascriptInterface public void setNotify(final String json) { runOnUiThread(() -> {
+            try { if (new JSONObject(json).optBoolean("on") && Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 44); } catch (Exception ignored) {}
+            NotifyJob.configure(MainActivity.this, json); }); }
+        @JavascriptInterface public void shareText(final String name, final String text) { runOnUiThread(() -> {
+            try {
+                java.io.File dir = new java.io.File(getCacheDir(), "share"); dir.mkdirs();
+                java.io.File f = new java.io.File(dir, name);
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(text.getBytes("UTF-8")); }
+                Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, name).putExtra(Intent.EXTRA_TEXT, text);
+                startActivity(Intent.createChooser(i, "Lưu bản sao lưu MyTube"));
+            } catch (Exception e) { js("toast('Không chia sẻ được')"); } }); }
         @JavascriptInterface public void voiceStop() { runOnUiThread(() -> { if (sr != null) sr.stopListening(); }); }
         @JavascriptInterface public void setVideoRect(float l, float t, float w, float h) { vl = l; vt = t; vw = w; vh = h; }
     }
@@ -153,6 +167,14 @@ public class MainActivity extends Activity {
     void handleIntent(Intent i) {
         Uri d = i == null ? null : i.getData();
         if (d == null || !"mytube".equals(d.getScheme())) return;
+        if ("watch".equals(d.getHost())) {
+            String v = d.getQueryParameter("v");
+            if (v != null && v.matches("[\\w-]{11}")) {
+                String js = "location.hash='#watch/" + v + "'";
+                if (pageReady) web.evaluateJavascript(js, null); else pendingJs = js;
+            }
+            return;
+        }
         String t = d.getQueryParameter("t"), e = d.getQueryParameter("e");
         if (t == null) return;
         String js = "window.mtAuth&&mtAuth(" + JSONObject.quote(t) + "," + JSONObject.quote(e == null ? "3600" : e) + ")";
