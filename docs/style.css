@@ -459,3 +459,11 @@ body.fs .cbr{bottom:30px;right:16px}
 .ptr.spin i{border-color:var(--acc);border-top-color:transparent;animation:rot .7s linear infinite}
 @keyframes rot{to{transform:rotate(360deg)}}
 .ptr.act{opacity:1;visibility:visible}
+
+/* live: dot + jump to the live moment */
+.cbot{display:flex;align-items:center;gap:10px}
+.clive{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 8px;border-radius:15px;background:rgba(0,0,0,.45);color:#fff;font-weight:700;font-size:12.5px;letter-spacing:.3px}
+.clive i{width:9px;height:9px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 0 rgba(255,59,48,.6);animation:livepulse 1.6s infinite}
+.clive.behind i{background:#aaa;box-shadow:none;animation:none}
+.clive.behind{background:rgba(0,0,0,.6)}
+@keyframes livepulse{70%{box-shadow:0 0 0 6px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
