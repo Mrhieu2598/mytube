@@ -8,6 +8,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.IntentFilter;
 import android.graphics.drawable.Icon;
+import android.media.AudioManager;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
 import java.util.Collections;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -104,8 +107,27 @@ public class MainActivity extends Activity {
     // ---- floating window (picture-in-picture) with a play/pause button ----
     static final String ACTION_PIP = "io.github.mrhieu2598.mytube.PIP_TOGGLE";
     final BroadcastReceiver pipReceiver = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { js("window.mtToggle&&mtToggle()"); }
+        @Override public void onReceive(Context c, Intent i) { pipToggle(); }
     };
+    void pipToggle() {
+        final boolean wasPlaying = playing;
+        web.evaluateJavascript("window.mtToggle?mtToggle():''", v -> {
+            boolean nowPlaying = v != null && v.contains("playing") ? true : (v != null && v.contains("paused") ? false : !wasPlaying);
+            if (!nowPlaying) forcePause();
+            playing = nowPlaying; updatePip();
+        });
+    }
+    // Taking audio focus for a moment makes the WebView pause its video for sure.
+    void forcePause() {
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+        if (Build.VERSION.SDK_INT >= 26) {
+            final AudioFocusRequest r = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()).build();
+            am.requestAudioFocus(r);
+            h.postDelayed(() -> am.abandonAudioFocusRequest(r), 400);
+        }
+    }
     PictureInPictureParams pipParams() {
         PendingIntent pi = PendingIntent.getBroadcast(this, 1, new Intent(ACTION_PIP).setPackage(getPackageName()),
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
