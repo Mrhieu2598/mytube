@@ -91,6 +91,15 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (u.toString().startsWith(HOME)) return false;
+                // YouTube links (e.g. "Watch on YouTube" in the player) open inside MyTube
+                String vid = youtubeId(u);
+                if (vid != null) {
+                    String sh = u.getPath() != null && u.getPath().startsWith("/shorts/") ? "shorts" : "watch";
+                    v.evaluateJavascript("(function(){var h='#" + sh + "/" + vid + "';if(location.hash.split('?')[0]!==h)location.hash=h;})()", null);
+                    return true;
+                }
+                String host = u.getHost() == null ? "" : u.getHost();
+                if (host.endsWith("youtube.com") && !host.startsWith("accounts")) return true; // other YouTube pages: stay in the app
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
                 return true;
             }
@@ -179,6 +188,16 @@ public class MainActivity extends Activity {
         if (t == null) return;
         String js = "window.mtAuth&&mtAuth(" + JSONObject.quote(t) + "," + JSONObject.quote(e == null ? "3600" : e) + ")";
         if (pageReady) web.evaluateJavascript(js, null); else pendingJs = js;
+    }
+
+    static String youtubeId(Uri u) {
+        String host = u.getHost() == null ? "" : u.getHost().toLowerCase();
+        if (!(host.endsWith("youtube.com") || host.endsWith("youtu.be") || host.endsWith("youtube-nocookie.com"))) return null;
+        String id = null, path = u.getPath() == null ? "" : u.getPath();
+        if (host.endsWith("youtu.be")) id = path.length() > 1 ? path.substring(1) : null;
+        else if (path.startsWith("/watch")) id = u.getQueryParameter("v");
+        else if (path.startsWith("/shorts/") || path.startsWith("/embed/") || path.startsWith("/live/")) id = path.split("/").length > 2 ? path.split("/")[2] : null;
+        return id != null && id.matches("[\\w-]{11}") ? id : null;
     }
 
     void immersive(boolean on) {
