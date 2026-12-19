@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import android.util.Rational;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.FrameLayout;
 import org.json.JSONObject;
@@ -43,7 +44,12 @@ public class MainActivity extends Activity {
     String pendingJs = null; boolean pageReady = false;
 
     public class Bridge {
-        @JavascriptInterface public void setPlaying(boolean p) { playing = p; runOnUiThread(() -> updatePip()); }
+        @JavascriptInterface public void setPlaying(boolean p) { playing = p; runOnUiThread(() -> {
+            updatePip();
+            // keep the screen on while a video plays, so the phone doesn't lock mid-video
+            if (p) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }); }
         @JavascriptInterface public void setFullscreen(final boolean on) { runOnUiThread(() -> applyFullscreen(on)); }
         // Where the video is on screen (CSS pixels); width 0 = no big video showing.
         @JavascriptInterface public void voiceSearch() { runOnUiThread(() -> startVoice()); }
