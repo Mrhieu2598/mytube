@@ -11,11 +11,13 @@ import android.util.Rational;
 import android.view.View;
 import android.webkit.*;
 import android.widget.FrameLayout;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     static final String HOME = "https://mrhieu2598.github.io/mytube/";
     WebView web; FrameLayout root; View full; WebChromeClient.CustomViewCallback fullCb;
     volatile boolean playing = false;
+    String pendingJs = null; boolean pageReady = false;
 
     public class Bridge {
         @JavascriptInterface public void setPlaying(boolean p) { playing = p; }
@@ -43,6 +45,10 @@ public class MainActivity extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
                 return true;
             }
+            @Override public void onPageFinished(WebView v, String url) {
+                pageReady = true;
+                if (pendingJs != null) { v.evaluateJavascript(pendingJs, null); pendingJs = null; }
+            }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onShowCustomView(View v, CustomViewCallback cb) {
@@ -61,6 +67,19 @@ public class MainActivity extends Activity {
             }
         });
         if (b != null) web.restoreState(b); else web.loadUrl(HOME);
+        handleIntent(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handleIntent(i); }
+
+    // Google sign-in returns here as mytube://auth?t=TOKEN&e=SECONDS
+    void handleIntent(Intent i) {
+        Uri d = i == null ? null : i.getData();
+        if (d == null || !"mytube".equals(d.getScheme())) return;
+        String t = d.getQueryParameter("t"), e = d.getQueryParameter("e");
+        if (t == null) return;
+        String js = "window.mtAuth&&mtAuth(" + JSONObject.quote(t) + "," + JSONObject.quote(e == null ? "3600" : e) + ")";
+        if (pageReady) web.evaluateJavascript(js, null); else pendingJs = js;
     }
 
     // Floating window: the video stays visible in a small window when leaving the app.
