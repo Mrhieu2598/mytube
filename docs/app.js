@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.4.1';
+const WEBVER='1.4.2';
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
 
@@ -525,11 +525,11 @@ async function viewWatch(arg){const t=fresh();
   const v={...(S.meta[id]||S.hist.find(h=>h.id===id)||S.later.find(h=>h.id===id)||{id})};
   const h=S.hist.find(x=>x.id===id);const start=P.id===id?0:(h&&h.dur&&h.pos>15&&h.pos/h.dur<.95?Math.floor(h.pos):0);
   V.innerHTML=`<div class="watch"><div class="mainc"><div class="pwrap"><div class="ph" id="ph"></div></div><div class="pull" id="pull">Thả ra để thu nhỏ</div>
-   <div class="wtop"><h1 class="vt" id="vt">${esc(v.title||'Đang tải…')}</h1><button class="ib" id="minb" aria-label="Thu nhỏ">${ic('down')}</button></div>
+   <div class="wtop"><h1 class="vt" id="vt">${esc(v.title||'Đang tải…')}</h1></div>
    <div class="wsub" id="wsub"></div>
    <div class="chrow"><a class="chn" id="chlink" ${v.chId?`href="#channel/${esc(v.chId)}"`:''}>${avatar(v.ch,v.chId)}<div class="chname"><span id="vch">${esc(v.ch||'')}</span><small id="vsubs"></small></div></a><button class="subbtn" id="sub">Đăng ký</button>
      <span class="ibar"><button class="rb" id="blike" aria-label="Thích">${ic('like')}<span id="lc">${num(v.likes)}</span></button><button class="rb" id="bdis" aria-label="Không thích">${ic('like','flip')}</button><button class="rb" id="bshare" aria-label="Chia sẻ">${ic('share')}</button><span id="bsave" hidden></span><span id="bsl" hidden></span><button class="rb" id="bmore" aria-label="Tuỳ chọn khác">${ic('more')}</button></span></div>
-   <div id="chap"></div><div class="desc" id="desc" hidden></div>
+   <div class="desc" id="desc" hidden></div><div id="chap" hidden></div>
    <div class="cteaser" id="ctz"><b>Bình luận<small id="ctc"></small></b><p id="ctp"><span style="color:var(--dim)">Bấm để xem bình luận</span></p><div class="cfake">${avatar(S.user?.name||'Bạn',null,S.user?.img)}<span>Chia sẻ suy nghĩ của bạn…</span></div></div>
    <section class="cm" id="cm"></section></div>
    <aside class="up"><div id="plbox"></div><h2 id="uph">Tiếp theo</h2><div id="up">${'<div class="row skel"><div class="th"></div><div><h3></h3><p></p></div></div>'.repeat(5)}</div></aside></div>`;
@@ -539,12 +539,12 @@ async function viewWatch(arg){const t=fresh();
   if(isNew)histAdd({id,title:v.title,ch:v.ch,chId:v.chId,img:v.img,dur:v.dur});
   P.play(v,start,list);P.v={...P.v,...v};P.mini();fillWatchMeta();
   // buttons
-  $('minb').onclick=minimize;
   $('bshare').onclick=()=>share(id);
   $('bmore').onclick=()=>optionsSheet();
   $('bsave').onclick=()=>saveDialog(P.v||v);
   const updL=()=>$('bsl').textContent=S.later.some(x=>x.id===id)?'Đã lưu':'Lưu';updL();updSave=updL;
-  $('wsub').onclick=()=>{$('desc').hidden=false;$('desc').classList.add('open');$('desc').scrollIntoView({behavior:'smooth',block:'nearest'})};
+  const openDesc=()=>{const d=$('desc'),c=$('chap');const show=d.hidden;d.hidden=!show;c.hidden=!show||!c.innerHTML;d.classList.add('open');$('vt').classList.toggle('full',show);if(show)d.scrollIntoView({behavior:'smooth',block:'nearest'})};
+  $('wsub').onclick=openDesc;$('vt').onclick=openDesc;
   $('ctz').onclick=()=>{$('cm').classList.add('sheet');loadComments(id,t)};
   $('desc').onclick=e=>{const a=e.target.closest('[data-seek]');if(a){e.preventDefault();e.stopPropagation();try{P.yt.seekTo(+a.dataset.seek,true);P.yt.playVideo()}catch{}scrollTo({top:0,behavior:'smooth'})}};
   $('blike').onclick=async()=>{if(!loggedIn())return toast('Cần đăng nhập Google để thích video');const b=$('blike');const on=!b.classList.contains('on');

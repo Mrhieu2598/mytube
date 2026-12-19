@@ -350,3 +350,22 @@ body.pip #pbox .pmini{display:none!important}
 .rb{white-space:nowrap}
 @media (max-width:360px){#lc{display:none}}
 @media (min-width:560px) and (max-width:899px){.chrow .chname{display:block}}
+
+/* tidy watch buttons like the YouTube app */
+.vt{cursor:pointer;margin:12px 0 4px;font-size:18px}
+@media (max-width:899px){.vt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vt.full{white-space:normal}}
+.wsub{font-size:13px;margin:0 0 14px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+.wsub span{flex:none}
+.wsub b{flex:none;color:var(--ink)}
+.chrow{margin-bottom:14px}
+.chrow .av{width:40px;height:40px}
+.subbtn{height:36px;font-size:14px}
+.ibar{gap:2px}
+.rb{background:none;min-width:44px;height:44px;padding:0 8px;border-radius:50%}
+.rb:hover,.rb:active{background:var(--bg2)}
+.rb svg{width:26px;height:26px}
+.rb #lc{display:none}
+@media (min-width:900px){.rb #lc{display:inline}.rb{border-radius:999px}}
+#chap{margin-top:10px}
+.cteaser{border-radius:16px;padding:14px 16px}
+.cteaser b{font-size:15px}
