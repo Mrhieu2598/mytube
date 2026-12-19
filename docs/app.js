@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.5.0';
+const WEBVER='1.5.1';
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
@@ -385,9 +385,27 @@ async function viewPlaylist(id){const t=fresh();if(!canApi()){V.innerHTML=needAp
     restoreScroll()})}
 
 /* ---------- dialogs ---------- */
-function dialog(html,onMount){const d=$('dlg');d.innerHTML=`<div class="dlg"><div role="dialog" aria-modal="true">${html}</div></div>`;
-  const close=()=>{d.innerHTML='';removeEventListener('keydown',esc_)};const esc_=e=>{if(e.key==='Escape')close()};addEventListener('keydown',esc_);
-  d.firstChild.onclick=e=>{if(e.target===d.firstChild||e.target.closest('[data-close]'))close()};onMount&&onMount(d.firstChild,close);return close}
+let dlgClose=null;
+function dialog(html,onMount){if(dlgClose)dlgClose(true);
+  const d=$('dlg');d.innerHTML=`<div class="dlg"><div role="dialog" aria-modal="true">${html}</div></div>`;
+  const back=d.firstChild,sheet=back.firstChild;let closed=false;
+  // Back button closes the sheet instead of leaving the page
+  try{history.pushState({dlg:1},'')}catch{}
+  const close=fromPop=>{if(closed)return;closed=true;dlgClose=null;removeEventListener('keydown',esc_);
+    sheet.style.transition='transform .2s';sheet.style.transform='translateY(110%)';back.style.transition='opacity .2s';back.style.opacity='0';
+    setTimeout(()=>{if(d.firstChild===back)d.innerHTML=''},200);
+    if(fromPop!==true&&history.state&&history.state.dlg){ignorePop=true;history.back()}};
+  dlgClose=close;
+  const esc_=e=>{if(e.key==='Escape')close()};addEventListener('keydown',esc_);
+  back.addEventListener('click',e=>{if(e.target===back||e.target.closest('[data-close]'))close()});
+  // swipe the sheet down to close it
+  let y0=null;
+  sheet.addEventListener('touchstart',e=>{y0=sheet.scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+  sheet.addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(dy>0){sheet.style.transition='none';sheet.style.transform=`translateY(${dy}px)`}},{passive:true});
+  sheet.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;if(dy>80)close();else{sheet.style.transition='transform .2s';sheet.style.transform=''}});
+  onMount&&onMount(back,close);return close}
+let ignorePop=false;
+addEventListener('popstate',()=>{if(ignorePop){ignorePop=false;return}if(dlgClose)dlgClose(true)});
 async function saveDialog(v){
   const inLater=S.later.some(x=>x.id===v.id);
   dialog(`<h3>Lưu video vào…</h3><label><input type="checkbox" data-pl="LATER" ${inLater?'checked':''}> Xem sau</label><div id="dpl">${loggedIn()?'<p style="color:var(--dim)">Đang tải danh sách phát…</p>':'<p style="color:var(--dim);font-size:13px">Đăng nhập Google để lưu vào danh sách phát YouTube của bạn.</p>'}</div>
@@ -494,9 +512,9 @@ function optionsSheet(page='main'){
       return `<h3>Tốc độ phát</h3>`+rates.map(r=>`<button class="opt${r===rate?' sel':''}" data-rate="${r}">${r===rate?ic('check'):'<svg></svg>'}<span>${r===1?'Bình thường':r+'x'}</span></button>`).join('')},
     sleep:()=>`<h3>Hẹn giờ tắt</h3>`+[[0,'Tắt'],[15,'15 phút'],[30,'30 phút'],[45,'45 phút'],[60,'1 giờ'],[-1,'Hết video này']].map(([m,l])=>`<button class="opt" data-sleep="${m}">${ic('timer')}<span>${l}</span></button>`).join('')};
   if(page==='cc')return ccSheet();
-  const close=dialog(pages[page](),root=>{root.onclick=async e=>{
+  const close=dialog(pages[page](),root=>{root.addEventListener('click',async e=>{
     const a=e.target.closest('[data-a]'),r=e.target.closest('[data-rate]'),sl=e.target.closest('[data-sleep]');
-    if(a){const k=a.dataset.a;close();
+    if(a){const k=a.dataset.a;close();await sleep(220);
       if(k==='quality')toast(COARSE?'Chất lượng do YouTube tự chọn theo tốc độ mạng':'Chỉnh chất lượng trong nút ⚙ của trình phát');
       else if(k==='lock')lockScreen();
       else if(k==='save')saveDialog(P.v||{id:P.id});
@@ -506,16 +524,16 @@ function optionsSheet(page='main'){
     if(sl){const m=+sl.dataset.sleep;clearTimeout(O.sleepT);O.sleepAt=0;O.sleepEnd=false;
       if(m>0){O.sleepAt=Date.now()+m*6e4;O.sleepT=setTimeout(()=>{P.pause();O.sleepAt=0;toast('Hẹn giờ: đã dừng video')},m*6e4)}
       else if(m<0)O.sleepEnd=true;
-      close();toast(m===0?'Đã tắt hẹn giờ':m<0?'Sẽ dừng khi hết video này':'Sẽ dừng sau '+sl.textContent.trim())}}})}
+      close();toast(m===0?'Đã tắt hẹn giờ':m<0?'Sẽ dừng khi hết video này':'Sẽ dừng sau '+sl.textContent.trim())}})})}
 async function ccSheet(){const yt=P.yt;let list=[];
   try{yt.loadModule('captions');for(let i=0;i<10&&!(list=yt.getOption('captions','tracklist')||[]).length;i++)await sleep(250)}catch{}
   if(!list.length){if(!O.cc)try{yt.unloadModule('captions')}catch{}return toast('Video này không có phụ đề')}
   if(!O.cc)try{yt.unloadModule('captions')}catch{}
   const close=dialog(`<h3>Phụ đề</h3><button class="opt${!O.cc?' sel':''}" data-l="">${!O.cc?ic('check'):'<svg></svg>'}<span>Tắt</span></button>`
     +list.map(t=>{const n=t.displayName||t.languageName||t.languageCode;return `<button class="opt${O.cc===n?' sel':''}" data-l="${esc(t.languageCode)}" data-n="${esc(n)}">${O.cc===n?ic('check'):'<svg></svg>'}<span>${esc(n)}</span></button>`}).join(''),
-    root=>{root.onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;
+    root=>{root.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;
       try{if(!b.dataset.l){yt.unloadModule('captions');O.cc=''}else{yt.loadModule('captions');yt.setOption('captions','track',{languageCode:b.dataset.l});O.cc=b.dataset.n}}catch{}
-      close();toast(O.cc?'Phụ đề: '+O.cc:'Đã tắt phụ đề')}})}
+      close();toast(O.cc?'Phụ đề: '+O.cc:'Đã tắt phụ đề')})})}
 function lockScreen(){const d=document.createElement('div');d.className='lock';
   d.innerHTML=`<button>${ic('lock')}Giữ để mở khoá</button>`;document.body.appendChild(d);rect(0,0,0,0);toast('Đã khoá màn hình. Giữ nút để mở khoá');
   let t=null;const b=d.firstChild;
@@ -693,7 +711,7 @@ function route(){
   const h=location.hash.slice(1)||'home';const i=h.indexOf('/');const name=i<0?h:h.slice(0,i);const arg=i<0?'':decodeURIComponent(h.slice(i+1));
   document.querySelectorAll('.nav a,.side a').forEach(a=>a.classList.toggle('on',a.dataset.h===name));
   document.body.classList.toggle('watching',name==='watch');
-  $('dlg').innerHTML='';document.body.classList.remove('hidebars');
+  if(dlgClose)dlgClose(true);$('dlg').innerHTML='';document.body.classList.remove('hidebars');
   if(name!=='shorts'){stopShort();shortIO?.disconnect()}
   if(name!=='watch')FS.exit();
   if(name!=='watch'){V.ontouchstart=V.ontouchmove=V.ontouchend=null;if(P.id){if(name==='shorts'){P.pause();P.setMode('none')}else P.setMode('mini')}P.mini()}
