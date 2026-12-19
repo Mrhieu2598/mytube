@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.4.4';
+const WEBVER='1.4.5';
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
 
@@ -642,7 +642,7 @@ function viewSettings(){fresh();
    <label class="sw"><span>Tự phát video tiếp theo</span><input type="checkbox" id="au" ${S.auto?'checked':''}></label>
    <label class="sw"><span>Lưu lịch sử xem</span><input type="checkbox" id="ph" ${S.pause?'':'checked'}></label></div>
   <div class="card2"><h3>Dữ liệu</h3><p>${S.hist.length} video trong lịch sử • ${S.later.length} video xem sau</p><button class="btn" id="cc">Làm mới gợi ý &amp; bộ nhớ đệm</button></div>
-  <p style="color:var(--dim);font-size:12.5px;max-width:760px">Phiên bản giao diện: <b>${WEBVER}</b>. Video phát qua trình phát nhúng chính thức của YouTube; quảng cáo (nếu có) do YouTube quyết định. Video dừng khi tắt màn hình.</p>`;
+  <p style="color:var(--dim);font-size:12.5px;max-width:760px">Phiên bản giao diện: <b>${WEBVER}</b>${app?` • APK: <b>${(()=>{try{return esc(app.version())}catch{return 'cũ (cần cập nhật)'}})()}</b>`:''}. Video phát qua trình phát nhúng chính thức của YouTube; quảng cáo (nếu có) do YouTube quyết định. Video dừng khi tắt màn hình.</p>`;
   $('lo')&&($('lo').onclick=()=>{logout();viewSettings();toast('Đã đăng xuất')});
   $('li')&&($('li').onclick=()=>{S.cid=$('cid').value.trim();save('mt_cid',S.cid);login()});
   $('ks').onclick=()=>{S.key=$('k').value.trim();save('mt_key',S.key);toast('Đã lưu key')};
@@ -682,17 +682,20 @@ $('bell').onclick=()=>{location.hash='#subs'};
   const mic=$('mic');mic.innerHTML=ic('mic');
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const canApp=!!(app&&app.voiceSearch);
-  if(canApp||SR)mic.hidden=false;
+  mic.hidden=false;let watchdog=null;
   const done=text=>{mic.classList.remove('on');text=(text||'').trim();if(!text){toast('Không nghe rõ, thử lại nhé');return}$('q').value=text;$('sform').requestSubmit()};
-  window.mtVoice=done;
+  window.mtVoice=t=>{clearTimeout(watchdog);done(t)};
   window.mtVoicePartial=t=>{$('q').value=t};
-  window.mtVoiceState=(st,code)=>{if(st==='listening'){mic.classList.add('on');$('q').value='';$('q').placeholder='Đang nghe…'}
+  window.mtVoiceState=(st,code)=>{clearTimeout(watchdog);if(st==='listening'){mic.classList.add('on');$('q').value='';$('q').placeholder='Đang nghe…'}
     else{mic.classList.remove('on');$('q').placeholder='Tìm hoặc dán link';
-      toast(code===9?'Cần cho phép dùng micro (Cài đặt điện thoại → Ứng dụng → MyTube → Quyền)':code===7||code===6?'Không nghe thấy gì, thử lại nhé':'Không nhận được giọng nói, thử lại nhé')}};
+      if(st==='fallback')return;toast(code===-1?'Máy chưa có ứng dụng nhận giọng nói. Cài/cập nhật app Google trên CH Play':code===9?'Cần cho phép dùng micro (Cài đặt điện thoại → Ứng dụng → MyTube → Quyền)':code===7||code===6?'Không nghe thấy gì, thử lại nhé':'Không nhận được giọng nói, thử lại nhé')}};
   let rec=null,sil=null;
   mic.onclick=()=>{
     if(mic.classList.contains('on')){try{canApp?app.voiceStop():rec&&rec.stop()}catch{}return}
-    if(canApp){try{app.voiceSearch()}catch{toast('Không mở được nhận giọng nói')}return}
+    if(app&&!canApp){toast('Cần cập nhật app MyTube (APK) lên bản mới nhất trong Obtainium để dùng micro');return}
+    if(canApp){toast('Đang mở micro…');try{app.voiceSearch()}catch(e){toast('Không mở được micro: '+e.message);return}
+      clearTimeout(watchdog);watchdog=setTimeout(()=>{if(!mic.classList.contains('on')&&app.voiceDialog){try{app.voiceDialog()}catch{}}},4000);return}
+    if(!SR){toast('Trình duyệt này không hỗ trợ tìm bằng giọng nói');return}
     try{rec=new SR();rec.lang='vi-VN';rec.interimResults=true;rec.maxAlternatives=1;let last='';
       mtVoiceState('listening');
       rec.onresult=e=>{const res=e.results[e.results.length-1];last=res[0].transcript;$('q').value=last;clearTimeout(sil);

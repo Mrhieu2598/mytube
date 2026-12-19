@@ -371,3 +371,5 @@ body.pip #pbox .pmini{display:none!important}
 .cteaser b{font-size:15px}
 
 .mic.on{background:var(--acc);color:#fff;animation:pulse 1s infinite}
+
+[hidden]{display:none!important}

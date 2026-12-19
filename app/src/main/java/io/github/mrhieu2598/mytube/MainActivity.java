@@ -37,6 +37,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setFullscreen(final boolean on) { runOnUiThread(() -> applyFullscreen(on)); }
         // Where the video is on screen (CSS pixels); width 0 = no big video showing.
         @JavascriptInterface public void voiceSearch() { runOnUiThread(() -> startVoice()); }
+        @JavascriptInterface public void voiceDialog() { runOnUiThread(() -> { if (sr != null) sr.cancel(); startVoiceDialog(); }); }
+        @JavascriptInterface public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; } }
         @JavascriptInterface public void voiceStop() { runOnUiThread(() -> { if (sr != null) sr.stopListening(); }); }
         @JavascriptInterface public void setVideoRect(float l, float t, float w, float h) { vl = l; vt = t; vw = w; vh = h; }
     }
@@ -159,7 +162,9 @@ public class MainActivity extends Activity {
             public void onEndOfSpeech() { h.removeCallbacks(silence); }
             public void onError(int err) { h.removeCallbacks(silence);
                 if (!partial.isEmpty()) { js("window.mtVoice&&mtVoice(" + JSONObject.quote(partial) + ")"); partial = ""; return; }
-                js("window.mtVoiceState&&mtVoiceState('error'," + err + ")"); }
+                if (err == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { js("window.mtVoiceState&&mtVoiceState('error',9)"); return; }
+                if (err == SpeechRecognizer.ERROR_NO_MATCH || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { js("window.mtVoiceState&&mtVoiceState('error'," + err + ")"); return; }
+                js("window.mtVoiceState&&mtVoiceState('fallback')"); startVoiceDialog(); }
             public void onResults(Bundle r) { h.removeCallbacks(silence);
                 ArrayList<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 String t = l != null && !l.isEmpty() ? l.get(0) : partial; partial = "";
@@ -192,7 +197,7 @@ public class MainActivity extends Activity {
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
         i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Nói để tìm kiếm");
         try { startActivityForResult(i, VOICE); }
-        catch (Exception e) { js("toast('Máy chưa có ứng dụng nhận giọng nói của Google')"); }
+        catch (Exception e) { js("window.mtVoiceState&&mtVoiceState('error',-1)"); }
     }
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
