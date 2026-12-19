@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.6.9';
+const WEBVER='1.7.0';
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
@@ -568,8 +568,10 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
   const isLive=()=>{try{return !!(P.v?.live||P.yt.getVideoData?.().isLive)}catch{return false}};
   const tick=()=>{try{const d=P.yt.getDuration()||0,t=P.yt.getCurrentTime()||0,b=P.yt.getVideoLoadedFraction()||0;
     const live=isLive();$('c_live').hidden=!live;
-    if(live){const behind=d-t>20;$('c_live').classList.toggle('behind',behind);$('c_prog').style.width=(d?t/d*100:0)+'%';$('c_buf').style.width='100%';
-      if(!seeking){$('c_seek').value=d?Math.round(t/d*1000):0;$('c_time').textContent=behind?'−'+fmtDur(d-t):''}return}
+    if(live){const behind=d-t>30;$('c_live').classList.toggle('behind',behind);
+      // at the live edge the bar is full, like YouTube (a live stream always runs a few seconds behind)
+      const pct=behind?(d?t/d*100:0):100;$('c_prog').style.width=pct+'%';$('c_buf').style.width='100%';
+      if(!seeking){$('c_seek').value=Math.round(pct*10);$('c_time').textContent=behind?'−'+fmtDur(d-t):''}return}
     $('c_prog').style.width=(d?t/d*100:0)+'%';$('c_buf').style.width=b*100+'%';
     if(!seeking){$('c_seek').value=d?Math.round(t/d*1000):0;$('c_time').textContent=fmtDur(t||0.01).replace(/^0:00$/,'0:00')+' / '+fmtDur(d)}}catch{}};
   setInterval(()=>{if(P.mode==='full'||FS.on)tick()},500);
@@ -601,7 +603,7 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
     const v=P.stack.pop();P.goingBack=true;goWatch(href(v,P.list))};
   window.mtSkipUI=()=>{$('c_next').classList.toggle('off',!(S.queue.length||P.next.length))};
   // jump to what's live right now
-  $('c_live').onclick=()=>{try{P.yt.seekTo(P.yt.getDuration()+60,true);P.yt.playVideo()}catch{}$('c_live').classList.remove('behind');toast('Đang xem trực tiếp');show(true)};
+  $('c_live').onclick=()=>{try{P.yt.seekTo(P.yt.getDuration()+60,true);P.yt.playVideo()}catch{}$('c_live').classList.remove('behind');$('c_prog').style.width='100%';$('c_seek').value=1000;$('c_time').textContent='';toast('Đang xem trực tiếp');show(true)};
   $('c_set').onclick=()=>{show(false);if(FS.on)FS.exit();optionsSheet()};
   $('c_cc').onclick=()=>{show(false);if(FS.on)FS.exit();optionsSheet('cc')};
   $('c_fs').onclick=()=>{FS.on?FS.exit():FS.enter();show(true)};
