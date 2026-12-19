@@ -8,6 +8,8 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
+import java.util.ArrayList;
 import android.util.Rational;
 import android.view.MotionEvent;
 import android.view.View;
@@ -28,6 +30,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setPlaying(boolean p) { playing = p; }
         @JavascriptInterface public void setFullscreen(final boolean on) { runOnUiThread(() -> applyFullscreen(on)); }
         // Where the video is on screen (CSS pixels); width 0 = no big video showing.
+        @JavascriptInterface public void voiceSearch() { runOnUiThread(() -> startVoice()); }
         @JavascriptInterface public void setVideoRect(float l, float t, float w, float h) { vl = l; vt = t; vw = w; vh = h; }
     }
 
@@ -126,6 +129,22 @@ public class MainActivity extends Activity {
         web.onPause();
     }
     @Override protected void onStart() { super.onStart(); web.onResume(); }
+
+    static final int VOICE = 42;
+    void startVoice() {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Nói để tìm kiếm");
+        try { startActivityForResult(i, VOICE); }
+        catch (Exception e) { web.evaluateJavascript("toast('Máy chưa có ứng dụng nhận giọng nói của Google')", null); }
+    }
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != VOICE || res != RESULT_OK || data == null) return;
+        ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (r != null && !r.isEmpty()) web.evaluateJavascript("window.mtVoice&&mtVoice(" + JSONObject.quote(r.get(0)) + ")", null);
+    }
 
     // Swipe down that starts on the video shrinks it to the mini player.
     // Taps and other touches go straight to YouTube's player as usual.

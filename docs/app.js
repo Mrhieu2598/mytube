@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.4.2';
+const WEBVER='1.4.3';
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
 
@@ -47,6 +47,7 @@ const I={
  right:'M10 6 8.6 7.4l4.6 4.6-4.6 4.6L10 18l6-6z',
  bell:'M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1zm-2 1H8v-6c0-2.5 1.5-4.5 4-4.5s4 2 4 4.5z',
  back:'M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z',
+ mic:'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3a5.3 5.3 0 0 1-10.6 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z',
  heart:'M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1A6 6 0 0 1 16.5 3C19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z'
 };
 const ic=(n,c='')=>`<svg viewBox="0 0 24 24"${c?` class="${c}"`:''}><path d="${I[n]}"/></svg>`;
@@ -58,6 +59,7 @@ $('mx').innerHTML=ic('x');
 
 /* ---------- small helpers ---------- */
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
+window.toast=toast;
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 function avatar(ch,chId,img){img=img||(chId&&S.chImg[chId]);
   return `<div class="av" style="background:hsl(${hue(ch)} 50% 40%)">${img?`<img loading="lazy" src="${esc(img)}" alt="">`:esc((ch||'?').trim()[0]?.toUpperCase()||'?')}</div>`}
@@ -675,6 +677,22 @@ $('sopen').innerHTML=ic('search');$('bell').innerHTML=ic('bell');$('sback').inne
 $('sopen').onclick=()=>{document.querySelector('.top').classList.add('searching');$('q').focus()};
 $('sback').onclick=()=>{document.querySelector('.top').classList.remove('searching');$('q').blur();if(location.hash.startsWith('#search'))history.back()};
 $('bell').onclick=()=>{location.hash='#subs'};
+/* voice search: Android app uses Google's speech recogniser; Chrome uses the Web Speech API */
+{
+  const mic=$('mic');mic.innerHTML=ic('mic');
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const canApp=!!(app&&app.voiceSearch);
+  if(canApp||SR)mic.hidden=false;
+  const done=text=>{mic.classList.remove('on');text=(text||'').trim();if(!text)return;$('q').value=text;$('sform').requestSubmit()};
+  window.mtVoice=done;
+  mic.onclick=()=>{
+    if(canApp){try{app.voiceSearch()}catch{toast('Không mở được nhận giọng nói')}return}
+    try{const r=new SR();r.lang='vi-VN';r.interimResults=true;r.maxAlternatives=1;
+      mic.classList.add('on');toast('Đang nghe… hãy nói');
+      r.onresult=e=>{const res=e.results[e.results.length-1];$('q').value=res[0].transcript;if(res.isFinal)done(res[0].transcript)};
+      r.onerror=e=>{mic.classList.remove('on');toast(e.error==='not-allowed'?'Cần cho phép dùng micro':'Không nghe rõ, thử lại nhé')};
+      r.onend=()=>mic.classList.remove('on');r.start()}catch{mic.classList.remove('on');toast('Trình duyệt không hỗ trợ tìm bằng giọng nói')}};
+}
 addEventListener('pagehide',()=>P.savePos());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!document.body.classList.contains('pip'))window.mtPause()});
 
