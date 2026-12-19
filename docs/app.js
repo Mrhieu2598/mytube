@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.7.0';
+const WEBVER='1.7.1';
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
@@ -451,7 +451,7 @@ const P={yt:null,id:null,v:null,list:null,next:[],mode:'none',tick:null,state:-1
     if(!this.yt){this.yt=new YT.Player('yt',{videoId:v.id,host:'https://www.youtube-nocookie.com',playerVars:{autoplay:1,playsinline:1,rel:0,start,origin:location.origin,controls:COARSE?0:1,fs:COARSE?0:1,iv_load_policy:3},
       events:{onReady:e=>{try{e.target.playVideo()}catch{}},onStateChange:e=>this.onState(e.data)}});this.el=null}
     else this.yt.loadVideoById({videoId:v.id,startSeconds:start});
-    O.cc='';O.loop=false;window.mtLoopUI&&mtLoopUI()},
+    O.cc='';O.loop=false;window.mtLoopUI&&mtLoopUI();this.liveGap=null;this.liveGapAt=Date.now()+4000},
   savePos(){try{if(this.yt&&this.id){const d=Math.floor(this.yt.getDuration()),c=Math.floor(this.yt.getCurrentTime());if(d)histUpd(this.id,{pos:c,dur:d})}}catch{}},
   onState(st){this.state=st;try{app&&app.setPlaying(st===1)}catch{}
     $('mpp').innerHTML=ic(st===1?'pause':'play');$('c_play').innerHTML=ic(st===1?'pause':'play');if(st===2||st===0)window.mtCtl&&mtCtl(true);else if(st===1)window.mtCtl&&mtCtl($('ctl').classList.contains('show'));clearInterval(this.tick);
@@ -568,10 +568,13 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
   const isLive=()=>{try{return !!(P.v?.live||P.yt.getVideoData?.().isLive)}catch{return false}};
   const tick=()=>{try{const d=P.yt.getDuration()||0,t=P.yt.getCurrentTime()||0,b=P.yt.getVideoLoadedFraction()||0;
     const live=isLive();$('c_live').hidden=!live;
-    if(live){const behind=d-t>30;$('c_live').classList.toggle('behind',behind);
-      // at the live edge the bar is full, like YouTube (a live stream always runs a few seconds behind)
-      const pct=behind?(d?t/d*100:0):100;$('c_prog').style.width=pct+'%';$('c_buf').style.width='100%';
-      if(!seeking){$('c_seek').value=Math.round(pct*10);$('c_time').textContent=behind?'−'+fmtDur(d-t):''}return}
+    if(live){
+      // YouTube reports live "duration" with a fixed offset; measure it once we're at the live edge, then count only extra delay
+      const gap=d-t;if(P.liveGap==null&&Date.now()>=(P.liveGapAt||0)&&P.state===1)P.liveGap=gap;
+      const lag=P.liveGap==null?0:Math.max(0,gap-P.liveGap);const behind=lag>30;
+      $('c_live').classList.toggle('behind',behind);
+      const pct=behind?Math.max(0,Math.min(100,(t+P.liveGap)/d*100)):100;$('c_prog').style.width=pct+'%';$('c_buf').style.width='100%';
+      if(!seeking){$('c_seek').value=Math.round(pct*10);$('c_time').textContent=behind?'−'+fmtDur(lag):''}return}
     $('c_prog').style.width=(d?t/d*100:0)+'%';$('c_buf').style.width=b*100+'%';
     if(!seeking){$('c_seek').value=d?Math.round(t/d*1000):0;$('c_time').textContent=fmtDur(t||0.01).replace(/^0:00$/,'0:00')+' / '+fmtDur(d)}}catch{}};
   setInterval(()=>{if(P.mode==='full'||FS.on)tick()},500);
@@ -603,7 +606,7 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
     const v=P.stack.pop();P.goingBack=true;goWatch(href(v,P.list))};
   window.mtSkipUI=()=>{$('c_next').classList.toggle('off',!(S.queue.length||P.next.length))};
   // jump to what's live right now
-  $('c_live').onclick=()=>{try{P.yt.seekTo(P.yt.getDuration()+60,true);P.yt.playVideo()}catch{}$('c_live').classList.remove('behind');$('c_prog').style.width='100%';$('c_seek').value=1000;$('c_time').textContent='';toast('Đang xem trực tiếp');show(true)};
+  $('c_live').onclick=()=>{try{P.yt.seekTo(P.yt.getDuration()+60,true);P.yt.playVideo()}catch{}P.liveGap=null;P.liveGapAt=Date.now()+3000;$('c_live').classList.remove('behind');$('c_prog').style.width='100%';$('c_seek').value=1000;$('c_time').textContent='';toast('Đang xem trực tiếp');show(true)};
   $('c_set').onclick=()=>{show(false);if(FS.on)FS.exit();optionsSheet()};
   $('c_cc').onclick=()=>{show(false);if(FS.on)FS.exit();optionsSheet('cc')};
   $('c_fs').onclick=()=>{FS.on?FS.exit():FS.enter();show(true)};
