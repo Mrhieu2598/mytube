@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.4.0';
+const WEBVER='1.4.1';
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
 
@@ -442,7 +442,7 @@ const P={yt:null,id:null,v:null,list:null,next:[],mode:'none',tick:null,state:-1
     if(m!=='full'){b.style.cssText='';rect(0,0,0,0)}this.layout()},
   mini(){$('mtitle').textContent=this.v?.title||'Video';$('mch').textContent=this.v?.ch||''},
   layout(){if(this.mode!=='full'||document.body.classList.contains('fs'))return;const ph=$('ph');if(!ph){this.setMode(this.id?'mini':'none');return}
-    const r=ph.getBoundingClientRect();const b=$('pbox');const top=Math.max(r.top,60);
+    const r=ph.getBoundingClientRect();const b=$('pbox');const top=Math.max(r.top,document.body.classList.contains('watching')&&innerWidth<900?0:60);
     b.style.cssText=`left:${r.left}px;width:${r.width}px;height:${r.height}px;top:${top}px`;rect(r.left,top,r.width,r.height)}};
 function rect(l,t,w,h){try{app&&app.setVideoRect&&app.setVideoRect(l,t,w,h)}catch{}}
 addEventListener('scroll',()=>P.mode==='full'&&P.layout(),{passive:true});
@@ -477,6 +477,7 @@ function optionsSheet(page='main'){
   const left=O.sleepAt?Math.max(1,Math.round((O.sleepAt-Date.now())/6e4))+' phút':O.sleepEnd?'Hết video này':'Tắt';
   const pages={
     main:()=>`<div class="grab"></div>`
+      +row('save','add','Lưu vào danh sách phát',S.later.some(x=>x.id===P.id)?'Đã lưu':'')
       +row('quality','quality','Chất lượng','Tự động','Chọn trong nút ⚙ của trình phát')
       +row('speed','speed','Tốc độ phát',rate+'x')
       +row('cc','cc','Phụ đề',O.cc||'Tắt')
@@ -492,6 +493,7 @@ function optionsSheet(page='main'){
     if(a){const k=a.dataset.a;close();
       if(k==='quality')toast('YouTube chỉ cho chỉnh chất lượng trong nút ⚙ của trình phát');
       else if(k==='lock')lockScreen();
+      else if(k==='save')saveDialog(P.v||{id:P.id});
       else if(k==='loop'){O.loop=!O.loop;toast(O.loop?'Đã bật lặp lại video':'Đã tắt lặp lại')}
       else optionsSheet(k)}
     if(r){try{yt.setPlaybackRate(+r.dataset.rate)}catch{}close();toast('Tốc độ '+(+r.dataset.rate===1?'bình thường':r.dataset.rate+'x'))}
@@ -517,7 +519,7 @@ function lockScreen(){const d=document.createElement('div');d.className='lock';
 /* ---------- WATCH ---------- */
 function fillWatchMeta(){const v=P.v;if(!v||!$('vt'))return;
   $('vt').textContent=v.title||'Video';$('vch').textContent=v.ch||'';
-  $('wsub').innerHTML=`<b>${v.live?(v.watching?num(v.watching)+' người đang xem':'Đang phát trực tiếp'):views(v.views)}</b> ${ago(v.pub)} <b>…xem thêm</b>`}
+  $('wsub').innerHTML=`${v.handle?`<span class="h">${esc(v.handle)}</span>`:''}<span>${v.live?(v.watching?num(v.watching)+' người đang xem':'Đang phát trực tiếp'):views(v.views)}</span><span>${ago(v.pub)}</span><b>…thêm</b>`}
 async function viewWatch(arg){const t=fresh();
   const [id,qs]=arg.split('?');const params=new URLSearchParams(qs||'');const list=params.get('list');
   const v={...(S.meta[id]||S.hist.find(h=>h.id===id)||S.later.find(h=>h.id===id)||{id})};
@@ -525,13 +527,10 @@ async function viewWatch(arg){const t=fresh();
   V.innerHTML=`<div class="watch"><div class="mainc"><div class="pwrap"><div class="ph" id="ph"></div></div><div class="pull" id="pull">Thả ra để thu nhỏ</div>
    <div class="wtop"><h1 class="vt" id="vt">${esc(v.title||'Đang tải…')}</h1><button class="ib" id="minb" aria-label="Thu nhỏ">${ic('down')}</button></div>
    <div class="wsub" id="wsub"></div>
-   <div class="chrow"><a class="chn" id="chlink" ${v.chId?`href="#channel/${esc(v.chId)}"`:''}>${avatar(v.ch,v.chId)}<div><span id="vch">${esc(v.ch||'')}</span><small id="vsubs"></small></div></a><button class="subbtn" id="sub">Đăng ký</button></div>
-   <div class="acts"><span class="pill"><button id="blike">${ic('like')}<span id="lc">${num(v.likes)||'Thích'}</span></button></span>
-     <span class="pill"><button id="bshare">${ic('share')}Chia sẻ</button></span><span class="pill"><button id="bsave">${ic('add')}<span id="bsl">Lưu</span></button></span>
-     <span class="pill"><button id="bmore" aria-label="Tuỳ chọn khác">${ic('more')}</button></span>
-     <span class="pill"><a href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener">${ic('open')}YouTube</a></span></div>
+   <div class="chrow"><a class="chn" id="chlink" ${v.chId?`href="#channel/${esc(v.chId)}"`:''}>${avatar(v.ch,v.chId)}<div class="chname"><span id="vch">${esc(v.ch||'')}</span><small id="vsubs"></small></div></a><button class="subbtn" id="sub">Đăng ký</button>
+     <span class="ibar"><button class="rb" id="blike" aria-label="Thích">${ic('like')}<span id="lc">${num(v.likes)}</span></button><button class="rb" id="bdis" aria-label="Không thích">${ic('like','flip')}</button><button class="rb" id="bshare" aria-label="Chia sẻ">${ic('share')}</button><span id="bsave" hidden></span><span id="bsl" hidden></span><button class="rb" id="bmore" aria-label="Tuỳ chọn khác">${ic('more')}</button></span></div>
    <div id="chap"></div><div class="desc" id="desc" hidden></div>
-   <div class="cteaser" id="ctz"><b>Bình luận<small id="ctc"></small></b><p id="ctp"><span style="color:var(--dim)">Bấm để xem bình luận</span></p></div>
+   <div class="cteaser" id="ctz"><b>Bình luận<small id="ctc"></small></b><p id="ctp"><span style="color:var(--dim)">Bấm để xem bình luận</span></p><div class="cfake">${avatar(S.user?.name||'Bạn',null,S.user?.img)}<span>Chia sẻ suy nghĩ của bạn…</span></div></div>
    <section class="cm" id="cm"></section></div>
    <aside class="up"><div id="plbox"></div><h2 id="uph">Tiếp theo</h2><div id="up">${'<div class="row skel"><div class="th"></div><div><h3></h3><p></p></div></div>'.repeat(5)}</div></aside></div>`;
   scrollTo({top:0});
@@ -549,20 +548,22 @@ async function viewWatch(arg){const t=fresh();
   $('ctz').onclick=()=>{$('cm').classList.add('sheet');loadComments(id,t)};
   $('desc').onclick=e=>{const a=e.target.closest('[data-seek]');if(a){e.preventDefault();e.stopPropagation();try{P.yt.seekTo(+a.dataset.seek,true);P.yt.playVideo()}catch{}scrollTo({top:0,behavior:'smooth'})}};
   $('blike').onclick=async()=>{if(!loggedIn())return toast('Cần đăng nhập Google để thích video');const b=$('blike');const on=!b.classList.contains('on');
-    try{await api(`videos/rate?id=${id}&rating=${on?'like':'none'}`,{method:'POST',auth:1});b.classList.toggle('on',on);localStorage.removeItem('mt_c_my_liked');toast(on?'Đã thích':'Đã bỏ thích')}catch(e){toast(errMsg(e))}};
+    try{await api(`videos/rate?id=${id}&rating=${on?'like':'none'}`,{method:'POST',auth:1});b.classList.toggle('on',on);$('bdis')?.classList.remove('on');localStorage.removeItem('mt_c_my_liked');toast(on?'Đã thích':'Đã bỏ thích')}catch(e){toast(errMsg(e))}};
+  $('bdis').onclick=async()=>{if(!loggedIn())return toast('Cần đăng nhập Google');const b=$('bdis');const on=!b.classList.contains('on');
+    try{await api(`videos/rate?id=${id}&rating=${on?'dislike':'none'}`,{method:'POST',auth:1});b.classList.toggle('on',on);$('blike').classList.remove('on');toast(on?'Đã không thích':'Đã bỏ không thích')}catch(e){toast(errMsg(e))}};
   pullToMin();
   if(!canApi()){$('up').innerHTML=S.hist.filter(x=>x.id!==id&&!x.short).slice(0,15).map(x=>row(x)).join('');P.next=[];$('ctz').hidden=true;return}
   // details
   try{const[d]=await details([{id}],true);if(!alive(t))return;if(d){Object.assign(v,d);P.v={...P.v,...d};P.mini();fillWatchMeta();histUpd(id,{title:d.title,ch:d.ch,chId:d.chId,dur:d.dur,img:d.img});
-    $('lc').textContent=num(d.likes)||'Thích';$('ctc').textContent=d.cmts!=null?num(d.cmts):'';
+    $('lc').textContent=num(d.likes);$('ctc').textContent=d.cmts!=null?num(d.cmts):'';
     $('chlink').href='#channel/'+d.chId;$('chlink').querySelector('.av').outerHTML=avatar(d.ch,d.chId);
     const ch=chapters(d.desc);
     $('chap').innerHTML=ch.length?`<div class="chap">${ch.map(c=>`<button data-seek="${c.t}"><b>${c.ts}</b>${esc(c.title)}</button>`).join('')}</div>`:'';
     $('chap').onclick=e=>{const b=e.target.closest('[data-seek]');if(b)try{P.yt.seekTo(+b.dataset.seek,true);P.yt.playVideo()}catch{}};
     $('desc').innerHTML=`<span class="st">${views(d.views)} • ${new Date(d.pub).toLocaleDateString('vi-VN')}${d.tags?.length?' • '+d.tags.slice(0,3).map(x=>'#'+esc(x.replace(/\s/g,''))).join(' '):''}</span>${linkify(d.desc||'Không có mô tả.')}`;
     subButton($('sub'),d.chId,d.ch);
-    chanInfo(d.chId).then(c=>{if(alive(t))$('vsubs').textContent=c.subs!=null?num(c.subs)+' người đăng ký':''}).catch(()=>{});
-    if(loggedIn())api(`videos/getRating?id=${id}`,{auth:1}).then(([r])=>{if(alive(t))$('blike').classList.toggle('on',r?.rating==='like')}).catch(()=>{});
+    chanInfo(d.chId).then(c=>{if(!alive(t))return;$('vsubs').textContent=c.subs!=null?num(c.subs):'';P.v.handle=c.handle;fillWatchMeta();if(c.img)$('chlink').querySelector('.av').outerHTML=avatar(c.name,c.id,c.img)}).catch(()=>{});
+    if(loggedIn())api(`videos/getRating?id=${id}`,{auth:1}).then(([r])=>{if(alive(t)){$('blike').classList.toggle('on',r?.rating==='like');$('bdis').classList.toggle('on',r?.rating==='dislike')}}).catch(()=>{});
     if(matchMedia('(min-width:1100px)').matches)loadComments(id,t);
     else commentTeaser(id,t)}}catch{}
   // up next
@@ -652,6 +653,7 @@ let depth=0,prevHash=location.hash;
 function route(){
   const h=location.hash.slice(1)||'home';const i=h.indexOf('/');const name=i<0?h:h.slice(0,i);const arg=i<0?'':decodeURIComponent(h.slice(i+1));
   document.querySelectorAll('.nav a,.side a').forEach(a=>a.classList.toggle('on',a.dataset.h===name));
+  document.body.classList.toggle('watching',name==='watch');
   $('dlg').innerHTML='';document.body.classList.remove('hidebars');
   if(name!=='shorts'){stopShort();shortIO?.disconnect()}
   if(name!=='watch'){V.ontouchstart=V.ontouchmove=V.ontouchend=null;if(P.id){if(name==='shorts'){P.pause();P.setMode('none')}else P.setMode('mini')}P.mini()}
