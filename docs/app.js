@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.6.0';
+const WEBVER='1.6.1';
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
@@ -561,7 +561,20 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
     if(!seeking){$('c_seek').value=d?Math.round(t/d*1000):0;$('c_time').textContent=fmtDur(t||0.01).replace(/^0:00$/,'0:00')+' / '+fmtDur(d)}}catch{}};
   setInterval(()=>{if(P.mode==='full'||FS.on)tick()},500);
   // taps on the video area: one tap shows/hides controls, two taps on a side jump 10s
-  c.addEventListener('click',e=>{if(!c.contains(e.target)||e.target.closest('button,input'))return;
+  // horizontal swipe anywhere on the video = scrub (no need to show controls first)
+  let sx=null,sy=null,scrubbing=false,base=0,dur=0,target=0,scrubEl=null,justScrubbed=false;
+  c.addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))return;sx=e.clientX;sy=e.clientY;scrubbing=false;
+    try{base=P.yt.getCurrentTime();dur=P.yt.getDuration()}catch{base=0;dur=0}});
+  c.addEventListener('pointermove',e=>{if(sx==null||!dur)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+    if(!scrubbing){if(Math.abs(dx)>16&&Math.abs(dx)>Math.abs(dy)*1.3){scrubbing=true;seeking=true;c.classList.add('scrubbing');try{c.setPointerCapture(e.pointerId)}catch{}
+        scrubEl=document.createElement('div');scrubEl.className='scrub';$('pbox').appendChild(scrubEl)}else return}
+    const span=Math.min(dur,Math.max(90,dur/4));target=Math.max(0,Math.min(dur-1,base+dx/c.clientWidth*span));const d=Math.round(target-base);
+    scrubEl.innerHTML=`${d>=0?'+':'−'}${fmtDur(Math.abs(d)||0.01).replace(/^0:00$/,'0:00')}<small>${fmtDur(target||0.01)} / ${fmtDur(dur)}</small>`;
+    $('c_seek').value=Math.round(target/dur*1000);$('c_prog').style.width=target/dur*100+'%'});
+  const endScrub=e=>{if(scrubbing){try{P.yt.seekTo(target,true)}catch{}scrubEl?.remove();scrubEl=null;c.classList.remove('scrubbing');seeking=false;justScrubbed=true;setTimeout(()=>justScrubbed=false,350)}
+    sx=null;scrubbing=false};
+  c.addEventListener('pointerup',endScrub);c.addEventListener('pointercancel',e=>{if(scrubbing)endScrub(e);sx=null});
+  c.addEventListener('click',e=>{if(justScrubbed)return;if(!c.contains(e.target)||e.target.closest('button,input'))return;
     const now=Date.now(),r=c.getBoundingClientRect(),x=e.clientX-r.left,side=x<r.width/3?'l':x>r.width*2/3?'r':'c';
     if(now-lastTap<300&&side!=='c'){clearTimeout(tapT);lastTap=0;try{const t=P.yt.getCurrentTime();P.yt.seekTo(Math.max(0,t+(side==='l'?-10:10)),true)}catch{}
       const rp=document.createElement('div');rp.className='ripple '+side;rp.textContent=side==='l'?'« 10 giây':'10 giây »';$('pbox').appendChild(rp);setTimeout(()=>rp.remove(),700);tick();return}

@@ -375,7 +375,7 @@ body.pip #pbox .pmini{display:none!important}
 [hidden]{display:none!important}
 
 /* MyTube's own player controls (phones). The YouTube player shows no controls of its own. */
-.ctl{display:none;position:absolute;inset:0;z-index:3;touch-action:manipulation;
+.ctl{display:none;position:absolute;inset:0;z-index:3;touch-action:pan-y;
   clip-path:polygon(0 0,100% 0,100% 58%,62% 58%,62% calc(100% - 18px),100% calc(100% - 18px),100% 100%,0 100%)}
 @media (pointer:coarse){.pbox.full .ctl,body.fs .ctl{display:block}}
 body.pip .ctl{display:none!important}
@@ -436,3 +436,10 @@ body.noshorts [data-h=shorts],body.noshorts #ctabs [data-t=s]{display:none!impor
 .trow .tb i{display:block;height:100%;background:var(--acc2)}
 .trow b{font-size:13px;color:var(--dim);font-weight:600}
 .card2 a.trow{text-decoration:none;color:inherit}.card2 a.trow b{color:var(--dim)}
+
+/* seek bar always draggable; horizontal swipe to scrub */
+.ctl .cseek{opacity:1;pointer-events:auto}
+.ctl:not(.show) .cseek::-webkit-slider-thumb{background:transparent}
+.ctl.scrubbing .cseek::-webkit-slider-thumb,.ctl .cseek:active::-webkit-slider-thumb{background:#ff3b30}
+.scrub{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(0,0,0,.65);color:#fff;font-weight:700;font-size:17px;padding:8px 14px;border-radius:12px;z-index:4;pointer-events:none;text-align:center;white-space:nowrap}
+.scrub small{display:block;font-size:12.5px;font-weight:500;opacity:.85}
