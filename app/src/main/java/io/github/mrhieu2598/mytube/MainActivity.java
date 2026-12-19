@@ -3,6 +3,7 @@ package io.github.mrhieu2598.mytube;
 import android.app.Activity;
 import android.app.PictureInPictureParams;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
@@ -17,10 +18,12 @@ public class MainActivity extends Activity {
     static final String HOME = "https://mrhieu2598.github.io/mytube/";
     WebView web; FrameLayout root; View full; WebChromeClient.CustomViewCallback fullCb;
     volatile boolean playing = false;
+    boolean appFs = false;
     String pendingJs = null; boolean pageReady = false;
 
     public class Bridge {
         @JavascriptInterface public void setPlaying(boolean p) { playing = p; }
+        @JavascriptInterface public void setFullscreen(final boolean on) { runOnUiThread(() -> applyFullscreen(on)); }
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -55,14 +58,14 @@ public class MainActivity extends Activity {
                 full = v; fullCb = cb;
                 root.addView(v, new FrameLayout.LayoutParams(-1, -1));
                 web.setVisibility(View.GONE);
-                getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+                immersive(true);
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             }
             @Override public void onHideCustomView() {
                 if (full == null) return;
                 root.removeView(full); full = null;
                 web.setVisibility(View.VISIBLE);
-                getWindow().getDecorView().setSystemUiVisibility(0);
+                if (!appFs) { immersive(false); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED); }
                 if (fullCb != null) fullCb.onCustomViewHidden();
             }
         });
@@ -80,6 +83,19 @@ public class MainActivity extends Activity {
         if (t == null) return;
         String js = "window.mtAuth&&mtAuth(" + JSONObject.quote(t) + "," + JSONObject.quote(e == null ? "3600" : e) + ")";
         if (pageReady) web.evaluateJavascript(js, null); else pendingJs = js;
+    }
+
+    void immersive(boolean on) {
+        getWindow().getDecorView().setSystemUiVisibility(on ? (View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE) : 0);
+    }
+
+    // App fullscreen: hide bars and turn the screen sideways; back to normal on exit.
+    void applyFullscreen(boolean on) {
+        appFs = on;
+        immersive(on);
+        setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
     }
 
     // Floating window: the video stays visible in a small window when leaving the app.
@@ -109,6 +125,7 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override public void onBackPressed() {
         if (full != null) { web.getWebChromeClient().onHideCustomView(); return; }
+        if (appFs) { web.evaluateJavascript("window.mtExitFs&&mtExitFs()", null); applyFullscreen(false); return; }
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 }
