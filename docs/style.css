@@ -453,8 +453,9 @@ body.pip .cbr{display:none!important}
 body.fs .cbr{bottom:30px;right:16px}
 
 /* pull to refresh */
-.ptr{position:fixed;top:56px;left:50%;z-index:31;width:40px;height:40px;margin-top:-48px;border-radius:50%;background:var(--bg2);box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;transform:translate(-50%,0);pointer-events:none}
+.ptr{position:fixed;top:56px;left:50%;z-index:31;width:40px;height:40px;margin-top:-48px;opacity:0;visibility:hidden;border-radius:50%;background:var(--bg2);box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;transform:translate(-50%,0);pointer-events:none}
 .ptr i{width:20px;height:20px;border-radius:50%;border:3px solid var(--dim);border-top-color:transparent}
 .ptr.ready i{border-color:var(--acc);border-top-color:transparent}
 .ptr.spin i{border-color:var(--acc);border-top-color:transparent;animation:rot .7s linear infinite}
 @keyframes rot{to{transform:rotate(360deg)}}
+.ptr.act{opacity:1;visibility:visible}

@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.6.3';
+const WEBVER='1.6.4';
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
@@ -921,13 +921,13 @@ clearFeeds();
   let y0=null,dy=0,busy=false;
   const page=()=>(location.hash.slice(1)||'home').split('/')[0];
   addEventListener('touchstart',e=>{if(busy||scrollY>0||!PTR.includes(page())||$('dlg').firstChild||e.target.closest('.shorts,.chips,.hscroll,.sugg,#pbox'))return y0=null;y0=e.touches[0].clientY;dy=0},{passive:true});
-  addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0||scrollY>0){ind.style.transform='';return}
-    const d=Math.min(dy*.5,90);ind.style.transition='none';ind.style.transform=`translate(-50%,${d}px) rotate(${d*4}deg)`;ind.classList.toggle('ready',d>=60)},{passive:true});
+  addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0||scrollY>0){ind.style.transform='';ind.classList.remove('act');return}
+    const d=Math.min(dy*.5,90);ind.classList.add('act');ind.style.transition='none';ind.style.transform=`translate(-50%,${d}px) rotate(${d*4}deg)`;ind.classList.toggle('ready',d>=60)},{passive:true});
   addEventListener('touchend',async()=>{if(y0==null)return;y0=null;ind.style.transition='transform .2s';
     if(Math.min(dy*.5,90)>=60){busy=true;ind.classList.add('spin');ind.style.transform='translate(-50%,64px)';clearFeeds();
       if(page()==='subs'){try{localStorage.removeItem('mt_c_my_subs')}catch{}}
-      route();await sleep(900);ind.classList.remove('spin','ready');ind.style.transform='';busy=false;toast('Đã tải lại')}
-    else{ind.style.transform='';ind.classList.remove('ready')}});
+      route();await sleep(900);ind.classList.remove('spin','ready','act');ind.style.transform='';busy=false;toast('Đã tải lại')}
+    else{ind.style.transform='';ind.classList.remove('ready','act')}});
 }
 
 /* ---------- router ---------- */
