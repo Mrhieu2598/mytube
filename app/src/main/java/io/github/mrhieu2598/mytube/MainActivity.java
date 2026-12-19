@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Rational;
+import android.view.MotionEvent;
 import android.view.View;
 import android.webkit.*;
 import android.widget.FrameLayout;
@@ -19,11 +20,15 @@ public class MainActivity extends Activity {
     WebView web; FrameLayout root; View full; WebChromeClient.CustomViewCallback fullCb;
     volatile boolean playing = false;
     boolean appFs = false;
+    volatile float vl, vt, vw, vh;
+    boolean tracking = false, dragging = false; float x0, y0;
     String pendingJs = null; boolean pageReady = false;
 
     public class Bridge {
         @JavascriptInterface public void setPlaying(boolean p) { playing = p; }
         @JavascriptInterface public void setFullscreen(final boolean on) { runOnUiThread(() -> applyFullscreen(on)); }
+        // Where the video is on screen (CSS pixels); width 0 = no big video showing.
+        @JavascriptInterface public void setVideoRect(float l, float t, float w, float h) { vl = l; vt = t; vw = w; vh = h; }
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -121,6 +126,43 @@ public class MainActivity extends Activity {
         web.onPause();
     }
     @Override protected void onStart() { super.onStart(); web.onResume(); }
+
+    // Swipe down that starts on the video shrinks it to the mini player.
+    // Taps and other touches go straight to YouTube's player as usual.
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        if (full != null || appFs || web == null) return super.dispatchTouchEvent(e);
+        float d = getResources().getDisplayMetrics().density;
+        int[] loc = new int[2]; web.getLocationInWindow(loc);
+        float cx = (e.getX() - loc[0]) / d, cy = (e.getY() - loc[1]) / d;
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                dragging = false;
+                tracking = vw > 0 && cx >= vl && cx <= vl + vw && cy >= vt && cy <= vt + vh;
+                x0 = cx; y0 = cy;
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (tracking && !dragging) {
+                    float dy = cy - y0, dx = cx - x0;
+                    if (dy > 24 && dy > Math.abs(dx) * 1.5f) {
+                        dragging = true;
+                        MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL);
+                        super.dispatchTouchEvent(c); c.recycle();
+                    }
+                }
+                if (dragging) { web.evaluateJavascript("window.mtDrag&&mtDrag(" + (cy - y0) + ")", null); return true; }
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (dragging) {
+                    dragging = false; tracking = false;
+                    web.evaluateJavascript("window.mtDragEnd&&mtDragEnd(" + (e.getActionMasked() == MotionEvent.ACTION_UP ? (cy - y0) : 0) + ")", null);
+                    return true;
+                }
+                tracking = false;
+                break;
+        }
+        return super.dispatchTouchEvent(e);
+    }
 
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override public void onBackPressed() {
