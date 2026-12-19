@@ -624,7 +624,7 @@ function fillWatchMeta(){const v=P.v;if(!v||!$('vt'))return;
 async function viewWatch(arg){const t=fresh();
   const [id,qs]=arg.split('?');const params=new URLSearchParams(qs||'');const list=params.get('list');
   const v={...(S.meta[id]||S.hist.find(h=>h.id===id)||S.later.find(h=>h.id===id)||{id})};
-  const h=S.hist.find(x=>x.id===id);const start=P.id===id?0:(h&&h.dur&&h.pos>15&&h.pos/h.dur<.95?Math.floor(h.pos):0);
+  const h=S.hist.find(x=>x.id===id);const start=P.id===id||v.live?0:(h&&h.dur&&h.pos>15&&h.pos/h.dur<.95?Math.floor(h.pos):0);
   V.innerHTML=`<div class="watch"><div class="mainc"><div class="pwrap"><div class="ph" id="ph"></div></div><div class="pull" id="pull">Thả ra để thu nhỏ</div>
    <div class="wtop"><h1 class="vt" id="vt">${esc(v.title||'Đang tải…')}</h1></div>
    <div class="wsub" id="wsub"></div>
