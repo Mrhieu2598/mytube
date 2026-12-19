@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.6.7';
+const WEBVER='1.6.8';
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
@@ -483,10 +483,17 @@ window.mtPause=()=>{P.pause();try{shortP?.p.pauseVideo()}catch{}};
 /* ---------- swipe down on the video = mini player (detected by the Android app, so YouTube's own buttons stay usable) ---------- */
 {
   const box=$('pbox');
-  window.mtDrag=dy=>{if(P.mode!=='full')return;const d=Math.max(0,dy);box.classList.remove('snap');box.style.transformOrigin='bottom right';
+  // follow the finger; on release decide by where it is AND which way it was moving
+  let trail=[],maxD=0;
+  window.mtDrag=dy=>{if(P.mode!=='full')return;const now=performance.now();trail.push([now,dy]);trail=trail.filter(x=>now-x[0]<120);
+    const d=Math.max(0,dy);maxD=Math.max(maxD,d);box.classList.remove('snap');box.style.transformOrigin='bottom right';
     box.style.transform=`translateY(${d}px) scale(${1-Math.min(d,500)/1400})`;V.style.opacity=String(1-Math.min(d,300)/450)};
-  window.mtDragEnd=dy=>{if(P.mode!=='full')return;box.classList.add('snap');V.style.opacity='';box.style.transform='';
-    if(dy>110){box.classList.remove('snap');minimize()}};
+  window.mtDragEnd=dy=>{if(P.mode!=='full'){trail=[];maxD=0;return}
+    const now=performance.now();const pts=trail.filter(x=>now-x[0]<150);
+    const v=pts.length>1?(pts[pts.length-1][1]-pts[0][1])/Math.max(16,pts[pts.length-1][0]-pts[0][0]):0; // px per ms, + = down
+    const goingUp=v<-0.15,flingDown=v>0.6&&dy>40;
+    trail=[];maxD=0;box.classList.add('snap');V.style.opacity='';box.style.transform='';
+    if((dy>110&&!goingUp)||flingDown){box.classList.remove('snap');minimize()}};
   // mini player swipes
   const m=box.querySelector('.pmini');let mx,my;
   m.addEventListener('pointerdown',e=>{mx=e.clientX;my=e.clientY});
