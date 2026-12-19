@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.6.1';
+const WEBVER='1.6.2';
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
@@ -449,7 +449,7 @@ const P={yt:null,id:null,v:null,list:null,next:[],mode:'none',tick:null,state:-1
     if(!this.yt){this.yt=new YT.Player('yt',{videoId:v.id,host:'https://www.youtube-nocookie.com',playerVars:{autoplay:1,playsinline:1,rel:0,start,origin:location.origin,controls:COARSE?0:1,fs:COARSE?0:1,iv_load_policy:3},
       events:{onReady:e=>{try{e.target.playVideo()}catch{}},onStateChange:e=>this.onState(e.data)}});this.el=null}
     else this.yt.loadVideoById({videoId:v.id,startSeconds:start});
-    O.cc='';O.loop=false},
+    O.cc='';O.loop=false;window.mtLoopUI&&mtLoopUI()},
   savePos(){try{if(this.yt&&this.id){const d=Math.floor(this.yt.getDuration()),c=Math.floor(this.yt.getCurrentTime());if(d)histUpd(this.id,{pos:c,dur:d})}}catch{}},
   onState(st){this.state=st;try{app&&app.setPlaying(st===1)}catch{}
     $('mpp').innerHTML=ic(st===1?'pause':'play');$('c_play').innerHTML=ic(st===1?'pause':'play');if(st===2||st===0)window.mtCtl&&mtCtl(true);else if(st===1)window.mtCtl&&mtCtl($('ctl').classList.contains('show'));clearInterval(this.tick);
@@ -520,7 +520,7 @@ function optionsSheet(page='main'){
       if(k==='quality')toast(COARSE?'Chất lượng do YouTube tự chọn theo tốc độ mạng':'Chỉnh chất lượng trong nút ⚙ của trình phát');
       else if(k==='lock')lockScreen();
       else if(k==='save')saveDialog(P.v||{id:P.id});
-      else if(k==='loop'){O.loop=!O.loop;toast(O.loop?'Đã bật lặp lại video':'Đã tắt lặp lại')}
+      else if(k==='loop'){O.loop=!O.loop;window.mtLoopUI&&mtLoopUI();toast(O.loop?'Đã bật lặp lại video':'Đã tắt lặp lại')}
       else optionsSheet(k)}
     if(r){try{yt.setPlaybackRate(+r.dataset.rate)}catch{}PR.rate=+r.dataset.rate;savePR();close();toast('Tốc độ '+(+r.dataset.rate===1?'bình thường':r.dataset.rate+'x'))}
     if(sl){const m=+sl.dataset.sleep;clearTimeout(O.sleepT);O.sleepAt=0;O.sleepEnd=false;
@@ -553,7 +553,7 @@ window.mtExitFs=()=>{if(FS.on){FS.exit();return true}return false};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&FS.on&&!(app&&app.setFullscreen))FS.exit()});
 {
   const c=$('ctl');let hideT=null,lastTap=0,tapT=null,seeking=false;
-  $('c_cc').innerHTML=ic('cc');$('c_set').innerHTML=ic('set');$('c_fs').innerHTML=ic('fs');$('c_play').innerHTML=ic('pause');
+  $('c_cc').innerHTML=ic('cc');$('c_set').innerHTML=ic('set');$('c_fs').innerHTML=ic('fs');$('c_loop').innerHTML=ic('loop');$('c_play').innerHTML=ic('pause');
   const show=on=>{c.classList.toggle('show',on);$('pbox').classList.toggle('cshow',on);clearTimeout(hideT);if(on&&P.state===1)hideT=setTimeout(()=>c.classList.remove('show'),3000)};
   window.mtCtl=show;
   const tick=()=>{try{const d=P.yt.getDuration()||0,t=P.yt.getCurrentTime()||0,b=P.yt.getVideoLoadedFraction()||0;
@@ -583,6 +583,8 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
   $('c_set').onclick=()=>{show(false);if(FS.on)FS.exit();optionsSheet()};
   $('c_cc').onclick=()=>{show(false);if(FS.on)FS.exit();optionsSheet('cc')};
   $('c_fs').onclick=()=>{FS.on?FS.exit():FS.enter();show(true)};
+  $('c_loop').onclick=()=>{O.loop=!O.loop;$('c_loop').classList.toggle('on',O.loop);toast(O.loop?'Đã bật lặp lại video':'Đã tắt lặp lại');show(true)};
+  window.mtLoopUI=()=>$('c_loop').classList.toggle('on',O.loop);
   const sk=$('c_seek');
   sk.addEventListener('input',()=>{seeking=true;show(true);try{const d=P.yt.getDuration();$('c_time').textContent=fmtDur(sk.value/1000*d||0.01)+' / '+fmtDur(d);$('c_prog').style.width=sk.value/10+'%'}catch{}});
   sk.addEventListener('change',()=>{try{P.yt.seekTo(sk.value/1000*P.yt.getDuration(),true)}catch{}seeking=false;show(true)});
