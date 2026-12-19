@@ -5,6 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
+const WEBVER='1.2.3';
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
 
@@ -604,7 +605,7 @@ function viewSettings(){fresh();
    <label class="sw"><span>Tự phát video tiếp theo</span><input type="checkbox" id="au" ${S.auto?'checked':''}></label>
    <label class="sw"><span>Lưu lịch sử xem</span><input type="checkbox" id="ph" ${S.pause?'':'checked'}></label></div>
   <div class="card2"><h3>Dữ liệu</h3><p>${S.hist.length} video trong lịch sử • ${S.later.length} video xem sau</p><button class="btn" id="cc">Làm mới gợi ý &amp; bộ nhớ đệm</button></div>
-  <p style="color:var(--dim);font-size:12.5px;max-width:760px">Video phát qua trình phát nhúng chính thức của YouTube; quảng cáo (nếu có) do YouTube quyết định. Video dừng khi tắt màn hình.</p>`;
+  <p style="color:var(--dim);font-size:12.5px;max-width:760px">Phiên bản giao diện: <b>${WEBVER}</b>. Video phát qua trình phát nhúng chính thức của YouTube; quảng cáo (nếu có) do YouTube quyết định. Video dừng khi tắt màn hình.</p>`;
   $('lo')&&($('lo').onclick=()=>{logout();viewSettings();toast('Đã đăng xuất')});
   $('li')&&($('li').onclick=()=>{S.cid=$('cid').value.trim();save('mt_cid',S.cid);login()});
   $('ks').onclick=()=>{S.key=$('k').value.trim();save('mt_key',S.key);toast('Đã lưu key')};

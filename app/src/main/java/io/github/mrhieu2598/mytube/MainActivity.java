@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
                 if (fullCb != null) fullCb.onCustomViewHidden();
             }
         });
-        if (b != null) web.restoreState(b); else web.loadUrl(HOME);
+        if (b != null) web.restoreState(b); else web.loadUrl(HOME + "?t=" + System.currentTimeMillis()); // always fetch the newest page
         handleIntent(getIntent());
     }
 
