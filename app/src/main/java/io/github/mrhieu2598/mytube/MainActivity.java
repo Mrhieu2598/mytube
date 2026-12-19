@@ -2,6 +2,13 @@ package io.github.mrhieu2598.mytube;
 
 import android.app.Activity;
 import android.app.PictureInPictureParams;
+import android.app.PendingIntent;
+import android.app.RemoteAction;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.graphics.drawable.Icon;
+import java.util.Collections;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
@@ -33,7 +40,7 @@ public class MainActivity extends Activity {
     String pendingJs = null; boolean pageReady = false;
 
     public class Bridge {
-        @JavascriptInterface public void setPlaying(boolean p) { playing = p; }
+        @JavascriptInterface public void setPlaying(boolean p) { playing = p; runOnUiThread(() -> updatePip()); }
         @JavascriptInterface public void setFullscreen(final boolean on) { runOnUiThread(() -> applyFullscreen(on)); }
         // Where the video is on screen (CSS pixels); width 0 = no big video showing.
         @JavascriptInterface public void voiceSearch() { runOnUiThread(() -> startVoice()); }
@@ -89,6 +96,29 @@ public class MainActivity extends Activity {
         });
         if (b != null) web.restoreState(b); else web.loadUrl(HOME + "?t=" + System.currentTimeMillis()); // always fetch the newest page
         handleIntent(getIntent());
+        IntentFilter f = new IntentFilter(ACTION_PIP);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(pipReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(pipReceiver, f);
+    }
+
+    // ---- floating window (picture-in-picture) with a play/pause button ----
+    static final String ACTION_PIP = "io.github.mrhieu2598.mytube.PIP_TOGGLE";
+    final BroadcastReceiver pipReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { js("window.mtToggle&&mtToggle()"); }
+    };
+    PictureInPictureParams pipParams() {
+        PendingIntent pi = PendingIntent.getBroadcast(this, 1, new Intent(ACTION_PIP).setPackage(getPackageName()),
+            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        RemoteAction a = new RemoteAction(Icon.createWithResource(this, playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play),
+            playing ? "Tạm dừng" : "Phát", playing ? "Tạm dừng" : "Phát", pi);
+        PictureInPictureParams.Builder b = new PictureInPictureParams.Builder()
+            .setAspectRatio(new Rational(16, 9)).setActions(Collections.singletonList(a));
+        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(playing).setSeamlessResizeEnabled(true);
+        return b.build();
+    }
+    void updatePip() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try { setPictureInPictureParams(pipParams()); } catch (Exception ignored) {}
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handleIntent(i); }
@@ -119,22 +149,22 @@ public class MainActivity extends Activity {
     // Floating window: the video stays visible in a small window when leaving the app.
     @Override protected void onUserLeaveHint() {
         super.onUserLeaveHint();
-        if (playing && Build.VERSION.SDK_INT >= 26) {
-            try {
-                enterPictureInPictureMode(new PictureInPictureParams.Builder()
-                    .setAspectRatio(new Rational(16, 9)).build());
-            } catch (Exception ignored) {}
+        if (playing && Build.VERSION.SDK_INT >= 26 && Build.VERSION.SDK_INT < 31) {
+            web.evaluateJavascript("document.body.classList.add('pip')", null); // before the page sees itself hidden
+            try { enterPictureInPictureMode(pipParams()); } catch (Exception ignored) {}
         }
     }
 
     @Override public void onPictureInPictureModeChanged(boolean inPip, Configuration c) {
         super.onPictureInPictureModeChanged(inPip, c);
-        web.evaluateJavascript("document.body.classList.toggle('pip'," + inPip + ")", null);
+        web.evaluateJavascript("document.body.classList.toggle('pip'," + inPip + ");window.dispatchEvent(new Event('resize'))", null);
+        if (inPip) web.onResume(); // keep the video running inside the floating window
     }
 
     // When the app is no longer visible (screen off, other app, PiP closed), pause the video.
     @Override protected void onStop() {
         super.onStop();
+        if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode()) return;
         web.evaluateJavascript("window.mtPause&&mtPause()", null);
         web.onPause();
     }
@@ -205,7 +235,7 @@ public class MainActivity extends Activity {
         ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         if (r != null && !r.isEmpty()) js("window.mtVoice&&mtVoice(" + JSONObject.quote(r.get(0)) + ")");
     }
-    @Override protected void onDestroy() { if (sr != null) sr.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (sr != null) sr.destroy(); try { unregisterReceiver(pipReceiver); } catch (Exception ignored) {} super.onDestroy(); }
 
     // Swipe down that starts on the video shrinks it to the mini player.
     // Taps and other touches go straight to YouTube's player as usual.

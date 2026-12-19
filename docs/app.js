@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.4.6';
+const WEBVER='1.4.7';
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
 
@@ -707,7 +707,9 @@ $('bell').onclick=()=>{location.hash='#subs'};
     catch{mic.classList.remove('on');toast('Trình duyệt không hỗ trợ tìm bằng giọng nói')}};
 }
 addEventListener('pagehide',()=>P.savePos());
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!document.body.classList.contains('pip'))window.mtPause()});
+// in the Android app, pausing on leave is done natively (so the floating window keeps playing)
+if(!app)document.addEventListener('visibilitychange',()=>{if(document.hidden)window.mtPause()});
+window.mtToggle=()=>P.toggle();
 
 /* ---------- boot ---------- */
 function boot(){
