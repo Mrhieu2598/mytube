@@ -381,7 +381,7 @@ body.pip #pbox .pmini{display:none!important}
 body.pip .ctl{display:none!important}
 .ctl>*:not(.cline){opacity:0;pointer-events:none;transition:opacity .2s}
 .ctl.show>*{opacity:1;pointer-events:auto}
-.cscrim{position:absolute;inset:0;z-index:2;background:rgba(0,0,0,.38);opacity:0;pointer-events:none;transition:opacity .2s;display:none}
+.cscrim{position:absolute;inset:0;z-index:2;background:linear-gradient(rgba(0,0,0,.32),rgba(0,0,0,.12) 28%,rgba(0,0,0,.12) 70%,rgba(0,0,0,.36));opacity:0;pointer-events:none;transition:opacity .2s;display:none}
 @media (pointer:coarse){.pbox.full .cscrim,body.fs .cscrim{display:block}}
 .pbox.cshow .cscrim{opacity:1}
 body.pip .cscrim{display:none!important}
@@ -474,3 +474,5 @@ body.fs .cbr{bottom:30px;right:16px}
 .cskip{width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;display:grid;place-items:center}
 .cskip svg{width:30px;height:30px}
 .cskip.off{opacity:.35}
+.ctl .cb svg,.cskip svg,.cplay svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.cplay,.cskip{background:rgba(0,0,0,.28)}
