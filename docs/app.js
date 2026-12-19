@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.4.8';
+const WEBVER='1.4.9';
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
 
@@ -450,7 +450,7 @@ const P={yt:null,id:null,v:null,list:null,next:[],mode:'none',tick:null,state:-1
     b.style.cssText=`left:${r.left}px;width:${r.width}px;height:${r.height}px;top:${top}px`;rect(r.left,top,r.width,r.height)}};
 function rect(l,t,w,h){try{app&&app.setVideoRect&&app.setVideoRect(l,t,w,h)}catch{}}
 addEventListener('scroll',()=>P.mode==='full'&&P.layout(),{passive:true});
-addEventListener('resize',()=>P.layout());
+addEventListener('resize',()=>{P.layout();if(!document.body.classList.contains('pip'))requestAnimationFrame(()=>P.layout())});
 $('mpp').onclick=()=>P.toggle();
 $('mx').onclick=()=>P.close();
 $('mexp').onclick=()=>{if(P.v&&P.mode==='mini')location.hash=href(P.v,P.list)};

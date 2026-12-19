@@ -68,6 +68,10 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // fixed 100% scale: no zoom, so leaving the floating window never leaves the page enlarged
+        s.setSupportZoom(false); s.setBuiltInZoomControls(false); s.setDisplayZoomControls(false);
+        s.setUseWideViewPort(true); s.setLoadWithOverviewMode(false); s.setTextZoom(100);
+        web.setInitialScale(0);
         web.addJavascriptInterface(new Bridge(), "MyTubeApp");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -181,6 +185,11 @@ public class MainActivity extends Activity {
         super.onPictureInPictureModeChanged(inPip, c);
         web.evaluateJavascript("document.body.classList.toggle('pip'," + inPip + ");window.dispatchEvent(new Event('resize'))", null);
         if (inPip) web.onResume(); // keep the video running inside the floating window
+        else {
+            // back to full screen: reset any zoom and re-layout once the window has its final size
+            h.postDelayed(() -> { while (web.zoomOut()) {} web.evaluateJavascript("window.dispatchEvent(new Event('resize'))", null); }, 250);
+            h.postDelayed(() -> web.evaluateJavascript("window.dispatchEvent(new Event('resize'))", null), 700);
+        }
     }
 
     // When the app is no longer visible (screen off, other app, PiP closed), pause the video.
