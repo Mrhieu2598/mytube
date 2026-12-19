@@ -9,6 +9,12 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
+import android.speech.RecognitionListener;
+import android.speech.SpeechRecognizer;
+import android.os.Handler;
+import android.os.Looper;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import java.util.ArrayList;
 import android.util.Rational;
 import android.view.MotionEvent;
@@ -31,6 +37,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setFullscreen(final boolean on) { runOnUiThread(() -> applyFullscreen(on)); }
         // Where the video is on screen (CSS pixels); width 0 = no big video showing.
         @JavascriptInterface public void voiceSearch() { runOnUiThread(() -> startVoice()); }
+        @JavascriptInterface public void voiceStop() { runOnUiThread(() -> { if (sr != null) sr.stopListening(); }); }
         @JavascriptInterface public void setVideoRect(float l, float t, float w, float h) { vl = l; vt = t; vw = w; vh = h; }
     }
 
@@ -130,21 +137,70 @@ public class MainActivity extends Activity {
     }
     @Override protected void onStart() { super.onStart(); web.onResume(); }
 
-    static final int VOICE = 42;
+    static final int VOICE = 42, MIC_PERM = 43;
+    SpeechRecognizer sr; final Handler h = new Handler(Looper.getMainLooper()); String partial = "";
+    final Runnable silence = () -> { if (sr != null) sr.stopListening(); };
+    void js(String code) { web.evaluateJavascript(code, null); }
+
+    // Voice search inside the app: text appears while talking, stops by itself after ~1.5s of silence.
     void startVoice() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { startVoiceDialog(); return; }
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_PERM); return;
+        }
+        if (sr != null) sr.destroy();
+        sr = SpeechRecognizer.createSpeechRecognizer(this);
+        partial = "";
+        sr.setRecognitionListener(new RecognitionListener() {
+            public void onReadyForSpeech(Bundle p) { js("window.mtVoiceState&&mtVoiceState('listening')"); h.postDelayed(silence, 6000); }
+            public void onBeginningOfSpeech() { h.removeCallbacks(silence); }
+            public void onRmsChanged(float v) {}
+            public void onBufferReceived(byte[] b) {}
+            public void onEndOfSpeech() { h.removeCallbacks(silence); }
+            public void onError(int err) { h.removeCallbacks(silence);
+                if (!partial.isEmpty()) { js("window.mtVoice&&mtVoice(" + JSONObject.quote(partial) + ")"); partial = ""; return; }
+                js("window.mtVoiceState&&mtVoiceState('error'," + err + ")"); }
+            public void onResults(Bundle r) { h.removeCallbacks(silence);
+                ArrayList<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                String t = l != null && !l.isEmpty() ? l.get(0) : partial; partial = "";
+                js("window.mtVoice&&mtVoice(" + JSONObject.quote(t) + ")"); }
+            public void onPartialResults(Bundle r) {
+                ArrayList<String> l = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (l != null && !l.isEmpty() && !l.get(0).isEmpty()) { partial = l.get(0);
+                    js("window.mtVoicePartial&&mtVoicePartial(" + JSONObject.quote(partial) + ")");
+                    h.removeCallbacks(silence); h.postDelayed(silence, 1500); } }
+            public void onEvent(int t, Bundle p) {}
+        });
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500);
+        sr.startListening(i);
+    }
+    @Override public void onRequestPermissionsResult(int req, String[] p, int[] g) {
+        super.onRequestPermissionsResult(req, p, g);
+        if (req != MIC_PERM) return;
+        if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) startVoice();
+        else js("window.mtVoiceState&&mtVoiceState('error',9)");
+    }
+    // Fallback: Google's own voice dialog
+    void startVoiceDialog() {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
         i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Nói để tìm kiếm");
         try { startActivityForResult(i, VOICE); }
-        catch (Exception e) { web.evaluateJavascript("toast('Máy chưa có ứng dụng nhận giọng nói của Google')", null); }
+        catch (Exception e) { js("toast('Máy chưa có ứng dụng nhận giọng nói của Google')"); }
     }
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req != VOICE || res != RESULT_OK || data == null) return;
         ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if (r != null && !r.isEmpty()) web.evaluateJavascript("window.mtVoice&&mtVoice(" + JSONObject.quote(r.get(0)) + ")", null);
+        if (r != null && !r.isEmpty()) js("window.mtVoice&&mtVoice(" + JSONObject.quote(r.get(0)) + ")");
     }
+    @Override protected void onDestroy() { if (sr != null) sr.destroy(); super.onDestroy(); }
 
     // Swipe down that starts on the video shrinks it to the mini player.
     // Taps and other touches go straight to YouTube's player as usual.

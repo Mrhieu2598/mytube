@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.4.3';
+const WEBVER='1.4.4';
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
 
@@ -683,15 +683,23 @@ $('bell').onclick=()=>{location.hash='#subs'};
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const canApp=!!(app&&app.voiceSearch);
   if(canApp||SR)mic.hidden=false;
-  const done=text=>{mic.classList.remove('on');text=(text||'').trim();if(!text)return;$('q').value=text;$('sform').requestSubmit()};
+  const done=text=>{mic.classList.remove('on');text=(text||'').trim();if(!text){toast('Không nghe rõ, thử lại nhé');return}$('q').value=text;$('sform').requestSubmit()};
   window.mtVoice=done;
+  window.mtVoicePartial=t=>{$('q').value=t};
+  window.mtVoiceState=(st,code)=>{if(st==='listening'){mic.classList.add('on');$('q').value='';$('q').placeholder='Đang nghe…'}
+    else{mic.classList.remove('on');$('q').placeholder='Tìm hoặc dán link';
+      toast(code===9?'Cần cho phép dùng micro (Cài đặt điện thoại → Ứng dụng → MyTube → Quyền)':code===7||code===6?'Không nghe thấy gì, thử lại nhé':'Không nhận được giọng nói, thử lại nhé')}};
+  let rec=null,sil=null;
   mic.onclick=()=>{
+    if(mic.classList.contains('on')){try{canApp?app.voiceStop():rec&&rec.stop()}catch{}return}
     if(canApp){try{app.voiceSearch()}catch{toast('Không mở được nhận giọng nói')}return}
-    try{const r=new SR();r.lang='vi-VN';r.interimResults=true;r.maxAlternatives=1;
-      mic.classList.add('on');toast('Đang nghe… hãy nói');
-      r.onresult=e=>{const res=e.results[e.results.length-1];$('q').value=res[0].transcript;if(res.isFinal)done(res[0].transcript)};
-      r.onerror=e=>{mic.classList.remove('on');toast(e.error==='not-allowed'?'Cần cho phép dùng micro':'Không nghe rõ, thử lại nhé')};
-      r.onend=()=>mic.classList.remove('on');r.start()}catch{mic.classList.remove('on');toast('Trình duyệt không hỗ trợ tìm bằng giọng nói')}};
+    try{rec=new SR();rec.lang='vi-VN';rec.interimResults=true;rec.maxAlternatives=1;let last='';
+      mtVoiceState('listening');
+      rec.onresult=e=>{const res=e.results[e.results.length-1];last=res[0].transcript;$('q').value=last;clearTimeout(sil);
+        if(res.isFinal)done(last);else sil=setTimeout(()=>{try{rec.stop()}catch{}},1500)};
+      rec.onerror=e=>{clearTimeout(sil);if(last)return done(last);mic.classList.remove('on');$('q').placeholder='Tìm hoặc dán link';toast(e.error==='not-allowed'?'Cần cho phép dùng micro':'Không nghe rõ, thử lại nhé')};
+      rec.onend=()=>{clearTimeout(sil);if(mic.classList.contains('on')){if(last)done(last);else{mic.classList.remove('on');$('q').placeholder='Tìm hoặc dán link'}}};rec.start()}
+    catch{mic.classList.remove('on');toast('Trình duyệt không hỗ trợ tìm bằng giọng nói')}};
 }
 addEventListener('pagehide',()=>P.savePos());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!document.body.classList.contains('pip'))window.mtPause()});
