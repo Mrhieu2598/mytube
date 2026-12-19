@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.4.5';
+const WEBVER='1.4.6';
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
 
@@ -63,7 +63,9 @@ window.toast=toast;
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 function avatar(ch,chId,img){img=img||(chId&&S.chImg[chId]);
   return `<div class="av" style="background:hsl(${hue(ch)} 50% 40%)">${img?`<img loading="lazy" src="${esc(img)}" alt="">`:esc((ch||'?').trim()[0]?.toUpperCase()||'?')}</div>`}
-const thumb=id=>`https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+const thumb=(id,big)=>`https://i.ytimg.com/vi/${encodeURIComponent(id)}/${big?'hq720':'hqdefault'}.jpg`;
+// sharp thumbnail: HD (1280x720) for big cards, falls back to 480x360 if a video has no HD image
+const timg=(v,big)=>`<img loading="lazy" src="${esc(thumb(v.id,big))}" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${esc(thumb(v.id))}'}" alt="">`;
 function isoDur(s){const m=/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(s||'');if(!m)return 0;return(+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3]||0)*60+(+m[4]||0)}
 function fmtDur(x){if(!x)return'';x=Math.round(x);const h=x/3600|0,m=(x%3600)/60|0,s=x%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')}
 function num(n){if(n==null||n==='')return'';n=+n;return n>=1e9?(n/1e9).toFixed(1).replace(/\.0$/,'').replace('.',',')+' Tỷ':n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'').replace('.',',')+' Tr':n>=1e3?(n>=1e4?Math.round(n/1e3):(n/1e3).toFixed(1).replace(/\.0$/,'').replace('.',','))+' N':String(n)}
@@ -90,7 +92,7 @@ function keep(v){if(v&&v.id)S.meta[v.id]={...S.meta[v.id],...v};return S.meta[v.
 const fromSnip=(it,id)=>{const s=it.snippet||{};return keep({id,title:s.title,ch:s.videoOwnerChannelTitle||s.channelTitle,chId:s.videoOwnerChannelId||s.channelId,
   img:s.thumbnails?.medium?.url||s.thumbnails?.high?.url,pub:it.contentDetails?.videoPublishedAt||s.publishedAt,live:s.liveBroadcastContent==='live'})};
 async function chanImgs(ids){ids=[...new Set(ids.filter(i=>i&&!S.chImg[i]))];
-  for(let i=0;i<ids.length;i+=50){try{for(const c of await api(`channels?part=snippet&id=${ids.slice(i,i+50).join(',')}`))S.chImg[c.id]=c.snippet.thumbnails?.default?.url}catch{}}
+  for(let i=0;i<ids.length;i+=50){try{for(const c of await api(`channels?part=snippet&id=${ids.slice(i,i+50).join(',')}`))S.chImg[c.id]=c.snippet.thumbnails?.medium?.url||c.snippet.thumbnails?.default?.url}catch{}}
   if(ids.length)save('mt_chimg',S.chImg)}
 async function details(list,keepShorts=false){
   const ids=list.map(v=>v.id).filter(Boolean);if(!ids.length||!canApi())return list;
@@ -143,14 +145,14 @@ function prog(id,dur){const h=S.hist.find(x=>x.id===id);const d=dur||h?.dur;cons
 const durTag=v=>v.live?`<span class="dur live">TRỰC TIẾP</span>`:v.dur?`<span class="dur">${fmtDur(v.dur)}</span>`:'';
 const sub=v=>v.live?[v.watching?num(v.watching)+' người đang xem':'Đang phát trực tiếp'].join(''):[views(v.views),ago(v.pub)].filter(Boolean).join(' • ');
 const href=(v,list)=>`#watch/${encodeURIComponent(v.id)}${list?'?list='+encodeURIComponent(list):''}`;
-function card(v,list){return `<a class="card" href="${href(v,list)}"><div class="th"><img loading="lazy" src="${esc(v.img||thumb(v.id))}" alt="">${durTag(v)}${prog(v.id,v.dur)}</div>
+function card(v,list){return `<a class="card" href="${href(v,list)}"><div class="th">${timg(v,1)}${durTag(v)}${prog(v.id,v.dur)}</div>
   <div class="meta">${avatar(v.ch,v.chId)}<div><h3>${esc(v.title)}</h3><p>${esc(v.ch||'')}</p><p>${sub(v)}</p>${v.why?`<span class="why">${esc(v.why)}</span>`:''}</div></div></a>`}
 const grid=(arr,list)=>`<div class="grid">${arr.map(v=>card(v,list)).join('')}</div>`;
 const hscroll=arr=>`<div class="hscroll">${arr.map(v=>card(v)).join('')}</div>`;
-function row(v,list,cur){return `<a class="row${cur?' cur':''}" href="${href(v,list)}"><div class="th"><img loading="lazy" src="${esc(v.img||thumb(v.id))}" alt="">${durTag(v)}${prog(v.id,v.dur)}</div><div><h3>${esc(v.title)}</h3><p>${esc(v.ch||'')}</p><p>${sub(v)}</p></div></a>`}
+function row(v,list,cur){return `<a class="row${cur?' cur':''}" href="${href(v,list)}"><div class="th">${timg(v,1)}${durTag(v)}${prog(v.id,v.dur)}</div><div><h3>${esc(v.title)}</h3><p>${esc(v.ch||'')}</p><p>${sub(v)}</p></div></a>`}
 function plCard(p){return `<a class="card" href="#playlist/${encodeURIComponent(p.id)}"><div class="th"><img loading="lazy" src="${esc(p.img||'')}" alt=""><div class="plc">${ic('list')}<span>${p.count??''} video</span></div></div>
   <div class="meta"><div><h3>${esc(p.title)}</h3><p>${esc(p.ch||'')}${p.priv?' • '+esc(p.priv):''}</p><p style="font-weight:600">Xem toàn bộ danh sách phát</p></div></div></a>`}
-const plFrom=it=>({id:it.id?.playlistId||it.id,title:it.snippet.title,ch:it.snippet.channelTitle,img:it.snippet.thumbnails?.medium?.url,count:it.contentDetails?.itemCount,
+const plFrom=it=>({id:it.id?.playlistId||it.id,title:it.snippet.title,ch:it.snippet.channelTitle,img:it.snippet.thumbnails?.maxres?.url||it.snippet.thumbnails?.standard?.url||it.snippet.thumbnails?.high?.url||it.snippet.thumbnails?.medium?.url,count:it.contentDetails?.itemCount,
   priv:{private:'Riêng tư',unlisted:'Không công khai'}[it.status?.privacyStatus]||''});
 function chCard(c){return `<a class="chcard" href="#channel/${encodeURIComponent(c.id)}">${avatar(c.name,c.id,c.img)}<div><h3>${esc(c.name)}</h3><p>${[c.subs!=null?num(c.subs)+' người đăng ký':'',c.desc].filter(Boolean).map(esc).join(' • ')}</p></div></a>`}
 const skel=n=>`<div class="grid">${Array.from({length:n},()=>`<div class="card skel"><div class="th"></div><div class="meta"><div class="av" style="background:var(--bg2)"></div><div style="flex:1"><h3></h3><p></p></div></div></div>`).join('')}</div>`;
@@ -267,7 +269,7 @@ function stopShort(){if(shortP){try{shortP.p.destroy()}catch{}document.querySele
 /* ---------- SUBSCRIPTIONS ---------- */
 async function mySubs(){const c=cache.get('my_subs',30*6e4);if(c)return c;const out=[];let pt='';
   for(let i=0;i<4;i++){const j=await api(`subscriptions?part=snippet&mine=true&maxResults=50&order=relevance${pt?'&pageToken='+pt:''}`,{raw:true,auth:1});
-    for(const s of j.items||[]){const id=s.snippet.resourceId.channelId;out.push({id,name:s.snippet.title,img:s.snippet.thumbnails?.default?.url,subId:s.id});S.chImg[id]=S.chImg[id]||s.snippet.thumbnails?.default?.url}
+    for(const s of j.items||[]){const id=s.snippet.resourceId.channelId;out.push({id,name:s.snippet.title,img:s.snippet.thumbnails?.medium?.url||s.snippet.thumbnails?.default?.url,subId:s.id});S.chImg[id]=S.chImg[id]||s.snippet.thumbnails?.default?.url}
     if(!(pt=j.nextPageToken))break}
   save('mt_chimg',S.chImg);return cache.set('my_subs',out)}
 async function viewSubs(){const t=fresh();
@@ -313,7 +315,7 @@ function viewHistory(f=''){fresh();
   const dayOf=t=>{const d=new Date(t),n=new Date();const k=Math.round((new Date(n.toDateString())-new Date(d.toDateString()))/864e5);return k===0?'Hôm nay':k===1?'Hôm qua':k<7?d.toLocaleDateString('vi-VN',{weekday:'long'}):d.toLocaleDateString('vi-VN',{day:'numeric',month:'long',year:'numeric'})};
   let last='',rows='';for(const h of fl.slice(0,300)){const d=dayOf(h.t);if(d!==last){rows+=`<div class="day">${d}</div>`;last=d}
     const p=h.dur?Math.min(100,h.pos/h.dur*100):0;const lnk=h.short?`#shorts/${esc(h.id)}`:`#watch/${esc(h.id)}`;
-    rows+=`<div class="hrow"><a class="th" href="${lnk}"><img loading="lazy" src="${esc(h.img||thumb(h.id))}" alt="">${h.dur?`<span class="dur">${h.short?'Shorts':fmtDur(h.dur)}</span>`:''}${p>2&&!h.short?`<span class="prog"><i style="width:${p}%"></i></span>`:''}</a>
+    rows+=`<div class="hrow"><a class="th" href="${lnk}">${timg(h,1)}${h.dur?`<span class="dur">${h.short?'Shorts':fmtDur(h.dur)}</span>`:''}${p>2&&!h.short?`<span class="prog"><i style="width:${p}%"></i></span>`:''}</a>
     <div><a href="${lnk}"><h3>${esc(h.title||'Video')}</h3></a><p>${esc(h.ch||'')}</p><p>${new Date(h.t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}${h.n>1?` • đã xem ${h.n} lần`:''}${h.pos>15&&p<90&&!h.short?` • dừng ở ${fmtDur(h.pos)}`:''}</p></div>
     <button class="ib" data-del="${esc(h.id)}" aria-label="Xoá khỏi lịch sử">${ic('x')}</button></div>`}
   V.innerHTML=`<h2 class="sec">Lịch sử xem <small>${S.hist.length} video</small></h2>
