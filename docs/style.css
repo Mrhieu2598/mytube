@@ -247,6 +247,16 @@ body.hasmini main{padding-bottom:calc(150px + var(--safe-b))}
 @media (min-width:1100px){.cm .close{display:none}}
 .pull{height:0;overflow:hidden;text-align:center;color:var(--dim);font-size:12.5px;transition:height .1s}
 
+/* touch gestures over the video (phone) */
+.pgest{display:none;position:absolute;left:0;right:0;top:0;bottom:30%;z-index:2;touch-action:none}
+.pbox.full .pgest{display:block}
+@media (pointer:fine){.pgest{display:none!important}}
+.pbox.snap{transition:transform .22s ease,opacity .22s}
+.ripple{position:absolute;top:0;bottom:0;width:38%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;background:rgba(255,255,255,.14);animation:fade .7s forwards;pointer-events:none;z-index:3}
+.ripple.l{left:0;border-radius:0 50% 50% 0}.ripple.r{right:0;border-radius:50% 0 0 50%}
+.ripple.c{left:50%;top:50%;bottom:auto;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(0,0,0,.5)}
+.ripple svg{width:32px;height:32px}
+@keyframes fade{70%{opacity:1}to{opacity:0}}
 /* picture-in-picture (Android app): only the video */
 body.pip>*:not(#pbox){display:none!important}
 body.pip #pbox{inset:0!important;width:auto!important;height:auto!important;border-radius:0!important;display:block!important}

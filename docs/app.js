@@ -424,8 +424,38 @@ addEventListener('scroll',()=>P.mode==='full'&&P.layout(),{passive:true});
 addEventListener('resize',()=>P.layout());
 $('mpp').onclick=()=>P.toggle();
 $('mx').onclick=()=>P.close();
-$('mexp').onclick=()=>{if(P.v)location.hash=href(P.v,P.list)};
+$('mexp').onclick=()=>{if(P.v&&P.mode==='mini')location.hash=href(P.v,P.list)};
 window.mtPause=()=>{P.pause();try{shortP?.p.pauseVideo()}catch{}};
+
+/* ---------- gestures: swipe down on video = mini; tap = play/pause; double-tap sides = ±10s; mini: swipe up = open, swipe sideways = close ---------- */
+{
+  const g=$('pgest'),box=$('pbox');let x0,y0,drag=false,moved=false,lastTap=0,tapT=null;
+  const flash=(cls,html)=>{const r=document.createElement('div');r.className='ripple '+cls;r.innerHTML=html;box.appendChild(r);setTimeout(()=>r.remove(),700)};
+  g.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;drag=false;moved=false;g.setPointerCapture(e.pointerId);box.classList.remove('snap')});
+  g.addEventListener('pointermove',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;
+    if(Math.abs(dx)>8||Math.abs(dy)>8)moved=true;
+    if(!drag&&dy>12&&dy>Math.abs(dx))drag=true;
+    if(drag){const d=Math.max(0,dy);box.style.transform=`translateY(${d}px) scale(${1-Math.min(d,500)/1400})`;box.style.transformOrigin='bottom right';V.style.opacity=String(1-Math.min(d,300)/450)}});
+  const end=e=>{if(x0==null)return;const dy=e.clientY-y0;const wasDrag=drag;x0=null;drag=false;
+    if(wasDrag){box.classList.add('snap');V.style.opacity='';
+      if(dy>110){box.style.transform='';box.classList.remove('snap');minimize()}else{box.style.transform=''}return}
+    if(moved)return;
+    const now=Date.now(),w=g.clientWidth,x=e.clientX-g.getBoundingClientRect().left,side=x<w/3?'l':x>w*2/3?'r':'c';
+    if(now-lastTap<300&&side!=='c'){clearTimeout(tapT);lastTap=now;
+      try{const t=P.yt.getCurrentTime();P.yt.seekTo(Math.max(0,t+(side==='l'?-10:10)),true)}catch{}flash(side,side==='l'?'« 10 giây':'10 giây »');return}
+    lastTap=now;clearTimeout(tapT);
+    tapT=setTimeout(()=>{const playing=P.state===1;P.toggle();flash('c',ic(playing?'pause':'play'))},260)};
+  g.addEventListener('pointerup',end);
+  g.addEventListener('pointercancel',e=>{x0=null;drag=false;box.style.transform='';V.style.opacity=''});
+  // mini player swipes
+  const m=box.querySelector('.pmini');let mx,my;
+  m.addEventListener('pointerdown',e=>{mx=e.clientX;my=e.clientY});
+  m.addEventListener('pointermove',e=>{if(mx==null||P.mode!=='mini')return;const dx=e.clientX-mx;if(Math.abs(dx)>10){box.style.transform=`translateX(${dx}px)`;box.style.opacity=String(1-Math.min(Math.abs(dx),250)/300)}});
+  m.addEventListener('pointerup',e=>{if(mx==null)return;const dx=e.clientX-mx,dy=e.clientY-my;mx=null;box.style.transform='';box.style.opacity='';
+    if(Math.abs(dx)>110&&Math.abs(dx)>Math.abs(dy)){P.close()}else if(dy<-40&&P.v){location.hash=href(P.v,P.list)}});
+  m.addEventListener('pointercancel',()=>{mx=null;box.style.transform='';box.style.opacity=''});
+  m.style.touchAction='pan-y';
+}
 
 /* ---------- WATCH ---------- */
 function fillWatchMeta(){const v=P.v;if(!v||!$('vt'))return;
@@ -435,7 +465,7 @@ async function viewWatch(arg){const t=fresh();
   const [id,qs]=arg.split('?');const params=new URLSearchParams(qs||'');const list=params.get('list');
   const v={...(S.meta[id]||S.hist.find(h=>h.id===id)||S.later.find(h=>h.id===id)||{id})};
   const h=S.hist.find(x=>x.id===id);const start=P.id===id?0:(h&&h.dur&&h.pos>15&&h.pos/h.dur<.95?Math.floor(h.pos):0);
-  V.innerHTML=`<div class="watch"><div class="mainc"><div class="pwrap"><div class="ph" id="ph"></div></div><div class="pull" id="pull">Kéo xuống để thu nhỏ</div>
+  V.innerHTML=`<div class="watch"><div class="mainc"><div class="pwrap"><div class="ph" id="ph"></div></div><div class="pull" id="pull">Thả ra để thu nhỏ</div>
    <div class="wtop"><h1 class="vt" id="vt">${esc(v.title||'Đang tải…')}</h1><button class="ib" id="minb" aria-label="Thu nhỏ">${ic('down')}</button></div>
    <div class="wsub" id="wsub"></div>
    <div class="chrow"><a class="chn" id="chlink" ${v.chId?`href="#channel/${esc(v.chId)}"`:''}>${avatar(v.ch,v.chId)}<div><span id="vch">${esc(v.ch||'')}</span><small id="vsubs"></small></div></a><button class="subbtn" id="sub">Đăng ký</button></div>
