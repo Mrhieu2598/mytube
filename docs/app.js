@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.2.5';
+const WEBVER='1.4.0';
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
 
@@ -37,13 +37,23 @@ const I={
  user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z',
  live:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6.3 6.3a8 8 0 0 0 0 11.4l1.4-1.4a6 6 0 0 1 0-8.5zm11.4 0-1.4 1.4a6 6 0 0 1 0 8.5l1.4 1.4a8 8 0 0 0 0-11.3z',
  fs:'M7 14H5v5h5v-2H7zm-2-4h2V7h3V5H5zm12 7h-3v2h5v-5h-2zM14 5v2h3v3h2V5z',fsx:'M5 16h3v3h2v-5H5zm3-8H5v2h5V5H8zm6 11h2v-3h3v-2h-5zm2-11V5h-2v5h5V8z',
+ more:'M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+ speed:'M12 4a8 8 0 1 0 8 8h-2a6 6 0 1 1-6-6zm-2 4.5v7l6-3.5z',
+ cc:'M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1zm7 0h-1.5v-.5h-2v3h2V13H18v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1z',
+ lock:'M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM9 8V6a3 3 0 0 1 6 0v2z',
+ loop:'M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z',
+ timer:'M15 1H9v2h6zm-4 13h2V8h-2zm8-6.6 1.4-1.4c-.4-.5-.9-1-1.4-1.4L17.6 6A9 9 0 1 0 21 13a9 9 0 0 0-2-5.6zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z',
+ quality:'M3 17v2h6v-2zM3 5v2h10V5zm10 16v-2h8v-2h-8v-2h-2v6zM7 9v2H3v2h4v2h2V9zm14 4v-2H11v2zm-6-4h2V7h4V5h-4V3h-2z',
+ right:'M10 6 8.6 7.4l4.6 4.6-4.6 4.6L10 18l6-6z',
+ bell:'M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1zm-2 1H8v-6c0-2.5 1.5-4.5 4-4.5s4 2 4 4.5z',
+ back:'M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z',
  heart:'M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1A6 6 0 0 1 16.5 3C19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z'
 };
 const ic=(n,c='')=>`<svg viewBox="0 0 24 24"${c?` class="${c}"`:''}><path d="${I[n]}"/></svg>`;
-const TABS=[['home','Trang chủ','home'],['shorts','Shorts','shorts'],['subs','Kênh đăng ký','subs'],['library','Thư viện','lib']];
+const TABS=[['home','Trang chủ','home'],['shorts','Shorts','shorts'],['subs','Kênh đăng ký','subs'],['library','Bạn','user']];
 const SIDE=[...TABS,null,['history','Lịch sử','hist'],['later','Xem sau','later'],['liked','Video đã thích','like'],['settings','Cài đặt','set']];
-$('nav').innerHTML=TABS.map(([h,l,i])=>`<a href="#${h}" data-h="${h}">${ic(i)}<span>${l.replace('Kênh đăng ký','Đăng ký')}</span></a>`).join('');
-$('side').innerHTML=SIDE.map(t=>t?`<a href="#${t[0]}" data-h="${t[0]}">${ic(t[2])}<span>${t[1]}</span></a>`:'<hr>').join('');
+$('nav').innerHTML=TABS.map(([h,l,i])=>`<a href="#${h}" data-h="${h}">${h==='library'?'<span class="navme" id="navme"></span>':ic(i)}<span>${l.replace('Kênh đăng ký','Đăng ký')}</span></a>`).join('');
+$('side').innerHTML=SIDE.map(t=>t&&t[0]==='library'?['library','Thư viện','lib']:t).map(t=>t?`<a href="#${t[0]}" data-h="${t[0]}">${ic(t[2])}<span>${t[1]}</span></a>`:'<hr>').join('');
 $('mx').innerHTML=ic('x');
 
 /* ---------- small helpers ---------- */
@@ -105,7 +115,7 @@ async function setToken(t,exp){S.tok={a:t,exp:Date.now()+(+exp||3600)*1000-60000
   renderMe();toast('Đã đăng nhập')}
 function logout(){S.tok=null;S.user=null;save('mt_tok',null);save('mt_user',null);
   try{Object.keys(localStorage).filter(k=>k.startsWith('mt_c_my')).forEach(k=>localStorage.removeItem(k))}catch{}renderMe()}
-function renderMe(){$('me').innerHTML=loggedIn()&&S.user?.img?`<img src="${esc(S.user.img)}" alt="">`:ic(loggedIn()?'user':'set')}
+function renderMe(){const h=loggedIn()&&S.user?.img?`<img src="${esc(S.user.img)}" alt="">`:ic('user');$('me').innerHTML=h;$('navme')&&($('navme').innerHTML=h)}
 window.mtAuth=async(t,e)=>{await setToken(t,e);route()};
 
 /* ---------- history & recommendations ---------- */
@@ -159,12 +169,20 @@ async function viewHome(){const t=fresh();
   let html=cont.length?`<h2 class="sec">Xem tiếp</h2>${hscroll(cont)}`:'';
   if(!canApi()){V.innerHTML=html+(S.hist.length?`<h2 class="sec">Đã xem gần đây</h2>${grid(S.hist.slice(0,8))}`:'')+needApi();return}
   const tops=topChannels(8);
-  V.innerHTML=html+`<div class="chips" id="chips"><button class="chip on" data-c="">Tất cả</button><button class="chip" data-c="live">${ic('live')}Trực tiếp</button><button class="chip" data-c="new">Mới tải lên</button>${tops.map(x=>`<button class="chip" data-c="${esc(x.id)}">${S.chImg[x.id]?`<img src="${esc(S.chImg[x.id])}" alt="">`:''}${esc(x.name)}</button>`).join('')}</div><div id="hb">${skel(6)}</div>`;
+  const CATS=[['','Tất cả'],['@subs','Kênh đăng ký'],['10','Âm nhạc'],['live','Trực tiếp'],['podcast','Podcast'],['20','Trò chơi'],['25','Tin tức'],['17','Thể thao'],['24','Giải trí'],['new','Mới tải lên']];
+  V.innerHTML=html+`<div class="chips" id="chips">${CATS.map(([c,l],i)=>`<button class="chip${i?'':' on'}" data-c="${c}">${c==='live'?ic('live'):''}${l}</button>`).join('')}${tops.map(x=>`<button class="chip" data-c="${esc(x.id)}">${S.chImg[x.id]?`<img src="${esc(S.chImg[x.id])}" alt="">`:''}${esc(x.name)}</button>`).join('')}</div><div id="hb">${skel(6)}</div>`;
   const hb=$('hb');
-  $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;document.querySelectorAll('#chips .chip').forEach(c=>c.classList.toggle('on',c===b));const c=b.dataset.c;hb.innerHTML=skel(6);
-    c===''?body():c==='live'?guard(t,hb,async()=>{const r=await searchApi('',{type:'video',live:1,order:'viewCount'});if(alive(t))hb.innerHTML=r.length?grid(r):empty('Không có','Chưa có buổi phát trực tiếp nào.')})
-    :c==='new'?guard(t,hb,async()=>{const r=(await recommend()).slice().sort((a,b)=>new Date(b.pub)-new Date(a.pub));if(alive(t))hb.innerHTML=grid(r)})
-    :guard(t,hb,async()=>{const r=await chanVideos(c);if(alive(t))hb.innerHTML=grid(r.items)})};
+  const popular=async cat=>{const k='trend_'+cat;let r=cache.get(k,60*6e4);if(!r)r=cache.set(k,await details((await api(`videos?part=snippet&chart=mostPopular&regionCode=VN&maxResults=40&videoCategoryId=${cat}`)).map(i=>fromSnip(i,i.id))));return r};
+  $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const c=b.dataset.c;
+    if(c==='@subs'){location.hash='#subs';return}
+    document.querySelectorAll('#chips .chip').forEach(x=>x.classList.toggle('on',x===b));hb.innerHTML=skel(6);
+    const show=async f=>guard(t,hb,async()=>{const r=await f();if(alive(t))hb.innerHTML=r.length?grid(r):empty('Không có video','Thử mục khác.')});
+    if(c==='')body();
+    else if(c==='live')show(async()=>searchApi('',{type:'video',live:1,order:'viewCount'}));
+    else if(c==='podcast')show(async()=>(await searchApi('podcast',{type:'video',order:'relevance',dur:'long'})).vids);
+    else if(c==='new')show(async()=>(await recommend()).slice().sort((a,b)=>new Date(b.pub)-new Date(a.pub)));
+    else if(/^\d+$/.test(c))show(()=>popular(c));
+    else show(async()=>(await chanVideos(c)).items)};
   const body=()=>guard(t,hb,async()=>{
     const rec=tops.length?await recommend():[];
     let tr=cache.get('trend',60*6e4);if(!tr)tr=cache.set('trend',await details((await api('videos?part=snippet&chart=mostPopular&regionCode=VN&maxResults=40')).map(i=>fromSnip(i,i.id))));
@@ -273,7 +291,8 @@ async function myPlaylists(force){const c=!force&&cache.get('my_pls',10*6e4);if(
   const r=await api('playlists?part=snippet,contentDetails,status&mine=true&maxResults=50',{auth:1});return cache.set('my_pls',r.map(plFrom))}
 async function viewLibrary(){const t=fresh();
   const h=S.hist.filter(x=>!x.short);
-  V.innerHTML=`<h2 class="sec">Lịch sử <a class="more" href="#history">Xem tất cả</a></h2>${h.length?hscroll(h.slice(0,12)):'<p style="color:var(--dim)">Chưa xem video nào.</p>'}
+  V.innerHTML=`<div class="who" style="margin-top:16px">${avatar(S.user?.name||'Bạn',null,S.user?.img)}<div style="flex:1"><b style="font-size:20px">${esc(loggedIn()?S.user?.name||'Tài khoản Google':'Chưa đăng nhập')}</b><p style="margin:0;color:var(--dim);font-size:13px">${loggedIn()?'Đã đăng nhập Google':'Đăng nhập để dùng đầy đủ tính năng'}</p></div><a class="btn" href="#settings">${ic('set')}Cài đặt</a></div>${loggedIn()?'':'<button class="btn pri" data-login style="margin-bottom:6px">Đăng nhập Google</button>'}
+  <h2 class="sec">Lịch sử <a class="more" href="#history">Xem tất cả</a></h2>${h.length?hscroll(h.slice(0,12)):'<p style="color:var(--dim)">Chưa xem video nào.</p>'}
   <h2 class="sec">Xem sau <small>${S.later.length} video</small><a class="more" href="#later">Xem tất cả</a></h2>${S.later.length?hscroll(S.later.slice(0,12)):'<p style="color:var(--dim)">Bấm “Lưu” khi xem video để thêm vào đây.</p>'}
   <h2 class="sec">Video đã thích <a class="more" href="#liked">Xem tất cả</a></h2><div id="lk">${loggedIn()?'<p style="color:var(--dim)">Đang tải…</p>':'<p style="color:var(--dim)">Đăng nhập Google để xem video bạn đã thích.</p>'}</div>
   <h2 class="sec">Danh sách phát ${loggedIn()?'<button class="btn" id="newpl" style="margin-left:auto">+ Tạo mới</button>':''}</h2><div id="pls">${loggedIn()?skel(3):needLogin('Danh sách phát của bạn')}</div>`;
@@ -404,7 +423,8 @@ const P={yt:null,id:null,v:null,list:null,next:[],mode:'none',tick:null,state:-1
     await loadYT();
     if(!this.yt){this.yt=new YT.Player('yt',{videoId:v.id,host:'https://www.youtube-nocookie.com',playerVars:{autoplay:1,playsinline:1,rel:0,start,origin:location.origin},
       events:{onReady:e=>{try{e.target.playVideo()}catch{}},onStateChange:e=>this.onState(e.data)}});this.el=null}
-    else this.yt.loadVideoById({videoId:v.id,startSeconds:start});},
+    else this.yt.loadVideoById({videoId:v.id,startSeconds:start});
+    O.cc='';O.loop=false},
   savePos(){try{if(this.yt&&this.id){const d=Math.floor(this.yt.getDuration()),c=Math.floor(this.yt.getCurrentTime());if(d)histUpd(this.id,{pos:c,dur:d})}}catch{}},
   onState(st){this.state=st;try{app&&app.setPlaying(st===1)}catch{}
     $('mpp').innerHTML=ic(st===1?'pause':'play');clearInterval(this.tick);
@@ -412,6 +432,8 @@ const P={yt:null,id:null,v:null,list:null,next:[],mode:'none',tick:null,state:-1
       this.tick=setInterval(()=>this.savePos(),5000)}
     if(st===2)this.savePos();
     if(st===0){try{const d=Math.floor(this.yt.getDuration());histUpd(this.id,{pos:d,dur:d})}catch{}
+      if(O.loop){try{this.yt.seekTo(0,true);this.yt.playVideo()}catch{}return}
+      if(O.sleepEnd){O.sleepEnd=false;toast('Hẹn giờ: đã dừng sau video này');return}
       const n=this.next[0];if(S.auto&&n){if(this.mode==='full')location.hash=href(n,this.list);else{histAdd(n);this.play(n,0,this.list);this.next=this.next.slice(1);this.mini()}}}},
   pause(){try{this.yt&&this.yt.pauseVideo()}catch{}},
   toggle(){try{this.state===1?this.yt.pauseVideo():this.yt.playVideo()}catch{}},
@@ -447,6 +469,51 @@ window.mtPause=()=>{P.pause();try{shortP?.p.pauseVideo()}catch{}};
   m.style.touchAction='pan-y';
 }
 
+/* ---------- options sheet: speed, captions, lock, loop, sleep timer ---------- */
+const O={loop:false,cc:'',sleepT:null,sleepAt:0,sleepEnd:false};
+function optionsSheet(page='main'){
+  const yt=P.yt;let rate=1;try{rate=yt.getPlaybackRate()}catch{}
+  const row=(act,icon,label,val='',sub='')=>`<button class="opt" data-a="${act}">${ic(icon)}<span>${label}${sub?`<small>${sub}</small>`:''}</span><span class="v">${val}${ic('right')}</span></button>`;
+  const left=O.sleepAt?Math.max(1,Math.round((O.sleepAt-Date.now())/6e4))+' phút':O.sleepEnd?'Hết video này':'Tắt';
+  const pages={
+    main:()=>`<div class="grab"></div>`
+      +row('quality','quality','Chất lượng','Tự động','Chọn trong nút ⚙ của trình phát')
+      +row('speed','speed','Tốc độ phát',rate+'x')
+      +row('cc','cc','Phụ đề',O.cc||'Tắt')
+      +row('lock','lock','Khoá màn hình','')
+      +row('loop','loop','Lặp lại video',O.loop?'Bật':'Tắt')
+      +row('sleep','timer','Hẹn giờ tắt',left),
+    speed:()=>{let rates=[0.25,0.5,0.75,1,1.25,1.5,1.75,2];try{const r=yt.getAvailablePlaybackRates();if(r?.length)rates=r}catch{}
+      return `<h3>Tốc độ phát</h3>`+rates.map(r=>`<button class="opt${r===rate?' sel':''}" data-rate="${r}">${r===rate?ic('check'):'<svg></svg>'}<span>${r===1?'Bình thường':r+'x'}</span></button>`).join('')},
+    sleep:()=>`<h3>Hẹn giờ tắt</h3>`+[[0,'Tắt'],[15,'15 phút'],[30,'30 phút'],[45,'45 phút'],[60,'1 giờ'],[-1,'Hết video này']].map(([m,l])=>`<button class="opt" data-sleep="${m}">${ic('timer')}<span>${l}</span></button>`).join('')};
+  if(page==='cc')return ccSheet();
+  const close=dialog(pages[page](),root=>{root.onclick=async e=>{
+    const a=e.target.closest('[data-a]'),r=e.target.closest('[data-rate]'),sl=e.target.closest('[data-sleep]');
+    if(a){const k=a.dataset.a;close();
+      if(k==='quality')toast('YouTube chỉ cho chỉnh chất lượng trong nút ⚙ của trình phát');
+      else if(k==='lock')lockScreen();
+      else if(k==='loop'){O.loop=!O.loop;toast(O.loop?'Đã bật lặp lại video':'Đã tắt lặp lại')}
+      else optionsSheet(k)}
+    if(r){try{yt.setPlaybackRate(+r.dataset.rate)}catch{}close();toast('Tốc độ '+(+r.dataset.rate===1?'bình thường':r.dataset.rate+'x'))}
+    if(sl){const m=+sl.dataset.sleep;clearTimeout(O.sleepT);O.sleepAt=0;O.sleepEnd=false;
+      if(m>0){O.sleepAt=Date.now()+m*6e4;O.sleepT=setTimeout(()=>{P.pause();O.sleepAt=0;toast('Hẹn giờ: đã dừng video')},m*6e4)}
+      else if(m<0)O.sleepEnd=true;
+      close();toast(m===0?'Đã tắt hẹn giờ':m<0?'Sẽ dừng khi hết video này':'Sẽ dừng sau '+sl.textContent.trim())}}})}
+async function ccSheet(){const yt=P.yt;let list=[];
+  try{yt.loadModule('captions');for(let i=0;i<10&&!(list=yt.getOption('captions','tracklist')||[]).length;i++)await sleep(250)}catch{}
+  if(!list.length){if(!O.cc)try{yt.unloadModule('captions')}catch{}return toast('Video này không có phụ đề')}
+  if(!O.cc)try{yt.unloadModule('captions')}catch{}
+  const close=dialog(`<h3>Phụ đề</h3><button class="opt${!O.cc?' sel':''}" data-l="">${!O.cc?ic('check'):'<svg></svg>'}<span>Tắt</span></button>`
+    +list.map(t=>{const n=t.displayName||t.languageName||t.languageCode;return `<button class="opt${O.cc===n?' sel':''}" data-l="${esc(t.languageCode)}" data-n="${esc(n)}">${O.cc===n?ic('check'):'<svg></svg>'}<span>${esc(n)}</span></button>`}).join(''),
+    root=>{root.onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;
+      try{if(!b.dataset.l){yt.unloadModule('captions');O.cc=''}else{yt.loadModule('captions');yt.setOption('captions','track',{languageCode:b.dataset.l});O.cc=b.dataset.n}}catch{}
+      close();toast(O.cc?'Phụ đề: '+O.cc:'Đã tắt phụ đề')}})}
+function lockScreen(){const d=document.createElement('div');d.className='lock';
+  d.innerHTML=`<button>${ic('lock')}Giữ để mở khoá</button>`;document.body.appendChild(d);rect(0,0,0,0);toast('Đã khoá màn hình. Giữ nút để mở khoá');
+  let t=null;const b=d.firstChild;
+  b.onpointerdown=()=>{t=setTimeout(()=>{d.remove();P.layout();toast('Đã mở khoá')},800)};
+  for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearTimeout(t))}
+
 /* ---------- WATCH ---------- */
 function fillWatchMeta(){const v=P.v;if(!v||!$('vt'))return;
   $('vt').textContent=v.title||'Video';$('vch').textContent=v.ch||'';
@@ -461,6 +528,7 @@ async function viewWatch(arg){const t=fresh();
    <div class="chrow"><a class="chn" id="chlink" ${v.chId?`href="#channel/${esc(v.chId)}"`:''}>${avatar(v.ch,v.chId)}<div><span id="vch">${esc(v.ch||'')}</span><small id="vsubs"></small></div></a><button class="subbtn" id="sub">Đăng ký</button></div>
    <div class="acts"><span class="pill"><button id="blike">${ic('like')}<span id="lc">${num(v.likes)||'Thích'}</span></button></span>
      <span class="pill"><button id="bshare">${ic('share')}Chia sẻ</button></span><span class="pill"><button id="bsave">${ic('add')}<span id="bsl">Lưu</span></button></span>
+     <span class="pill"><button id="bmore" aria-label="Tuỳ chọn khác">${ic('more')}</button></span>
      <span class="pill"><a href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener">${ic('open')}YouTube</a></span></div>
    <div id="chap"></div><div class="desc" id="desc" hidden></div>
    <div class="cteaser" id="ctz"><b>Bình luận<small id="ctc"></small></b><p id="ctp"><span style="color:var(--dim)">Bấm để xem bình luận</span></p></div>
@@ -474,6 +542,7 @@ async function viewWatch(arg){const t=fresh();
   // buttons
   $('minb').onclick=minimize;
   $('bshare').onclick=()=>share(id);
+  $('bmore').onclick=()=>optionsSheet();
   $('bsave').onclick=()=>saveDialog(P.v||v);
   const updL=()=>$('bsl').textContent=S.later.some(x=>x.id===id)?'Đã lưu':'Lưu';updL();updSave=updL;
   $('wsub').onclick=()=>{$('desc').hidden=false;$('desc').classList.add('open');$('desc').scrollIntoView({behavior:'smooth',block:'nearest'})};
@@ -583,20 +652,27 @@ let depth=0,prevHash=location.hash;
 function route(){
   const h=location.hash.slice(1)||'home';const i=h.indexOf('/');const name=i<0?h:h.slice(0,i);const arg=i<0?'':decodeURIComponent(h.slice(i+1));
   document.querySelectorAll('.nav a,.side a').forEach(a=>a.classList.toggle('on',a.dataset.h===name));
-  $('dlg').innerHTML='';
+  $('dlg').innerHTML='';document.body.classList.remove('hidebars');
   if(name!=='shorts'){stopShort();shortIO?.disconnect()}
   if(name!=='watch'){V.ontouchstart=V.ontouchmove=V.ontouchend=null;if(P.id){if(name==='shorts'){P.pause();P.setMode('none')}else P.setMode('mini')}P.mini()}
-  if(name!=='search')$('q').value='';
+  if(name!=='search'){$('q').value='';document.querySelector('.top').classList.remove('searching')}else document.querySelector('.top').classList.add('searching');
   const map={watch:()=>viewWatch(arg),search:()=>viewSearch(arg),shorts:viewShorts,subs:viewSubs,library:viewLibrary,history:()=>viewHistory(),later:viewLater,liked:viewLiked,
     settings:viewSettings,channel:()=>viewChannel(arg),playlist:()=>viewPlaylist(arg)};
   (map[name]||viewHome)()}
 addEventListener('hashchange',()=>{scrollMem[prevHash]=lastY;prevHash=location.hash;depth++;route()});
-let lastY=0;addEventListener('scroll',()=>{lastY=scrollY},{passive:true});
+let lastY=0,barY=0;addEventListener('scroll',()=>{lastY=scrollY;
+  const h=location.hash,d=scrollY-barY;
+  if(h.startsWith('#watch')||h.startsWith('#shorts')||scrollY<60){document.body.classList.remove('hidebars');barY=scrollY;return}
+  if(d>12){document.body.classList.add('hidebars');barY=scrollY}else if(d<-12){document.body.classList.remove('hidebars');barY=scrollY}},{passive:true});
 $('sform').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;const id=idFrom(q);$('q').blur();
   if(id){location.hash=/shorts\//.test(q)?'#shorts/'+id:'#watch/'+id;return}
   S.qhist=[q,...S.qhist.filter(x=>x!==q)].slice(0,15);save('mt_qhist',S.qhist);
   const nh='#search/'+encodeURIComponent(q);if(location.hash===nh)route();else location.hash=nh};
 $('q').onfocus=()=>{if(!location.hash.startsWith('#search'))location.hash='#search'};
+$('sopen').innerHTML=ic('search');$('bell').innerHTML=ic('bell');$('sback').innerHTML=ic('back');
+$('sopen').onclick=()=>{document.querySelector('.top').classList.add('searching');$('q').focus()};
+$('sback').onclick=()=>{document.querySelector('.top').classList.remove('searching');$('q').blur();if(location.hash.startsWith('#search'))history.back()};
+$('bell').onclick=()=>{location.hash='#subs'};
 addEventListener('pagehide',()=>P.savePos());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!document.body.classList.contains('pip'))window.mtPause()});
 

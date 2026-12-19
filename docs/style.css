@@ -279,3 +279,42 @@ body.pip>*:not(#pbox){display:none!important}
 body.pip #pbox{inset:0!important;width:auto!important;height:auto!important;border-radius:0!important;display:block!important}
 body.pip #pbox .pvid{width:100%!important;height:100%!important;border-radius:0}
 body.pip #pbox .pmini{display:none!important}
+
+/* options sheet (like YouTube's) */
+.opt{display:flex;align-items:center;gap:18px;width:100%;min-height:56px;padding:6px 4px;text-align:left;font-size:16px;border-radius:10px}
+.opt:hover{background:var(--bg3)}
+.opt svg{width:26px;height:26px;flex:none}
+.opt .v{margin-left:auto;color:var(--dim);font-size:14px;display:flex;align-items:center;gap:4px}
+.opt .v svg{width:20px;height:20px}
+.opt small{display:block;color:var(--dim);font-size:12.5px}
+.opt.sel{font-weight:700}
+.dlg .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:-6px auto 10px}
+.lock{position:fixed;inset:0;z-index:90;touch-action:none}
+.lock button{position:absolute;left:50%;bottom:calc(110px + var(--safe-b));transform:translateX(-50%);height:48px;padding:0 20px;border-radius:24px;background:rgba(0,0,0,.75);color:#fff;font-weight:600;display:flex;align-items:center;gap:8px}
+
+/* YouTube-app-like top bar on phones */
+.tsp{flex:1;display:none}
+.tic,.sback{display:none}
+.top .ib{color:var(--ink)}
+.navme{width:26px;height:26px;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.navme img{width:100%;height:100%;object-fit:cover}
+.nav a.on .navme{outline:2px solid var(--ink);outline-offset:1px}
+@media (max-width:700px){
+  .brand span{display:inline}
+  .top>.sbox{display:none}
+  .tsp,.tic{display:grid}
+  .top .me{display:none}
+  .top.searching>*:not(.sbox){display:none}
+  .top.searching>.sbox{display:flex;max-width:none;margin:0;padding-left:0;background:none;border:0}
+  .top.searching .sback{display:grid}
+  .top.searching .sbox input{background:var(--bg2);border-radius:999px;padding:0 16px;height:40px}
+}
+
+/* bars hide while scrolling down, come back when scrolling up */
+.top,.nav{transition:transform .25s ease}
+.pbox.mini{transition:bottom .25s ease}
+@media (max-width:899px){
+  body.hidebars .nav{transform:translateY(110%)}
+  body.hidebars .top{transform:translateY(-100%)}
+  body.hidebars .pbox.mini{bottom:calc(8px + var(--safe-b))}
+}
