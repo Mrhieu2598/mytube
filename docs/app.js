@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.6.2';
+const WEBVER='1.6.3';
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
@@ -133,14 +133,15 @@ function topChannels(k){const sc={},nm={};const now=Date.now();
   return Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,k).map(([id])=>({id,name:nm[id]}))}
 const watched=()=>new Set(S.hist.filter(h=>h.dur?h.pos/h.dur>.8:true).map(h=>h.id));
 async function recommend(){
-  const tops=topChannels(6);if(!tops.length||!canApi())return[];
-  const ck='rec_'+tops.map(t=>t.id).join('').slice(0,120);const c=cache.get(ck,30*6e4);if(c)return c;
+  const all=topChannels(16);const rest=all.slice(3).sort(()=>Math.random()-.5);
+  const tops=[...all.slice(0,3),...rest.slice(0,3)];if(!tops.length||!canApi())return[];
+  const ck='rec';const c=cache.get(ck,30*6e4);if(c)return c;
   const seen=watched();
   const lists=await Promise.all(tops.map(t=>api(`playlistItems?part=snippet,contentDetails&maxResults=12&playlistId=${uploadsOf(t.id)}`)
     .then(items=>items.map(it=>({...fromSnip(it,it.contentDetails.videoId),why:'Vì bạn hay xem '+t.name}))).catch(()=>[])));
   const out=[];for(let i=0;i<12;i++)for(const l of lists){const v=l[i];if(v&&!seen.has(v.id)&&!out.some(o=>o.id===v.id))out.push(v)}
   const d=await details(out.slice(0,45));d.forEach((v,i)=>v.why=out.find(o=>o.id===v.id)?.why);
-  return cache.set(ck,d.slice(0,30))}
+  return cache.set(ck,d.sort(()=>Math.random()-.5).slice(0,30))}
 
 /* ---------- renderers ---------- */
 function prog(id,dur){const h=S.hist.find(x=>x.id===id);const d=dur||h?.dur;const p=h&&d?Math.min(100,h.pos/d*100):0;return p>2?`<span class="prog"><i style="width:${p}%"></i></span>`:''}
@@ -193,7 +194,7 @@ async function viewHome(){const t=fresh();
     const rec=tops.length?await recommend():[];
     let tr=cache.get('trend',60*6e4);if(!tr)tr=cache.set('trend',await details((await api('videos?part=snippet&chart=mostPopular&regionCode=VN&maxResults=40')).map(i=>fromSnip(i,i.id))));
     if(!alive(t))return;
-    const seen=new Set(rec.map(v=>v.id));const mix=[];let a=0,b=0;const tr2=tr.filter(v=>!seen.has(v.id));
+    const seen=new Set(rec.map(v=>v.id));const mix=[];let a=0,b=0;const tr2=tr.filter(v=>!seen.has(v.id)&&!watched().has(v.id)).sort(()=>Math.random()-.5);
     while(a<rec.length||b<tr2.length){for(let k=0;k<3&&a<rec.length;k++)mix.push(rec[a++]);if(b<tr2.length)mix.push({...tr2[b++],why:'Thịnh hành'})}
     hb.innerHTML=grid(mix);restoreScroll()});
   body()}
@@ -910,6 +911,24 @@ function bindExtraSettings(){
   $('rsbtn').onclick=e=>{const t=$('rsin').value.trim();if(!t)return toast('Dán bản sao lưu vào ô trước');
     if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Bấm lần nữa để khôi phục';return}
     try{restoreFrom(t);toast('Đã khôi phục dữ liệu');viewSettings()}catch(er){toast('Bản sao lưu không hợp lệ: '+er.message);delete e.target.dataset.sure;e.target.textContent='Khôi phục'}}}
+
+/* ---------- pull down to refresh; new suggestions on every start ---------- */
+function clearFeeds(all){try{Object.keys(localStorage).filter(k=>k.startsWith('mt_c_')&&(all||/^mt_c_(rec|trend|my_feed|my_liked|ch_|s_|shorts)/.test(k))).forEach(k=>localStorage.removeItem(k))}catch{}}
+clearFeeds();
+{
+  const PTR=['home','subs','library','liked','later','history','search','channel','playlist','stats','settings'];
+  const ind=document.createElement('div');ind.className='ptr';ind.innerHTML='<i></i>';document.body.appendChild(ind);
+  let y0=null,dy=0,busy=false;
+  const page=()=>(location.hash.slice(1)||'home').split('/')[0];
+  addEventListener('touchstart',e=>{if(busy||scrollY>0||!PTR.includes(page())||$('dlg').firstChild||e.target.closest('.shorts,.chips,.hscroll,.sugg,#pbox'))return y0=null;y0=e.touches[0].clientY;dy=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0||scrollY>0){ind.style.transform='';return}
+    const d=Math.min(dy*.5,90);ind.style.transition='none';ind.style.transform=`translate(-50%,${d}px) rotate(${d*4}deg)`;ind.classList.toggle('ready',d>=60)},{passive:true});
+  addEventListener('touchend',async()=>{if(y0==null)return;y0=null;ind.style.transition='transform .2s';
+    if(Math.min(dy*.5,90)>=60){busy=true;ind.classList.add('spin');ind.style.transform='translate(-50%,64px)';clearFeeds();
+      if(page()==='subs'){try{localStorage.removeItem('mt_c_my_subs')}catch{}}
+      route();await sleep(900);ind.classList.remove('spin','ready');ind.style.transform='';busy=false;toast('Đã tải lại')}
+    else{ind.style.transform='';ind.classList.remove('ready')}});
+}
 
 /* ---------- router ---------- */
 let depth=0,prevHash=location.hash;
