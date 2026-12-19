@@ -5,7 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const PKG='io.github.mrhieu2598.mytube';
-const WEBVER='1.6.6';
+const WEBVER='1.6.7';
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const SCOPE='https://www.googleapis.com/auth/youtube.force-ssl';
 const app=window.MyTubeApp;
@@ -462,7 +462,7 @@ const P={yt:null,id:null,v:null,list:null,next:[],mode:'none',tick:null,state:-1
       if(O.loop){try{this.yt.seekTo(0,true);this.yt.playVideo()}catch{}return}
       if(O.sleepEnd){O.sleepEnd=false;toast('Hẹn giờ: đã dừng sau video này');return}
       const q=S.queue.length?takeQueue():null;const n=q||(S.auto?this.next[0]:null);
-      if(n){if(this.mode==='full')location.hash=href(n,q?null:this.list);else{histAdd(n);this.play(n,0,q?null:this.list);if(!q)this.next=this.next.slice(1);this.mini()}}}},
+      if(n){if(this.mode==='full')goWatch(href(n,q?null:this.list));else{histAdd(n);this.play(n,0,q?null:this.list);if(!q)this.next=this.next.slice(1);this.mini()}}}},
   pause(){try{this.yt&&this.yt.pauseVideo()}catch{}},
   toggle(){try{this.state===1?this.yt.pauseVideo():this.yt.playVideo()}catch{}},
   close(){FS.exit();this.savePos();try{this.yt.stopVideo()}catch{}this.id=null;this.v=null;this.setMode('none');try{app&&app.setPlaying(false)}catch{}},
@@ -588,10 +588,10 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
   $('c_play').onclick=()=>{P.toggle();show(true)};
   $('c_prev').innerHTML=ic('prev');$('c_next').innerHTML=ic('next');
   $('c_next').onclick=()=>{show(true);const q=S.queue.length?takeQueue():null;const n=q||P.next[0];
-    if(!n)return toast('Chưa có video tiếp theo');location.hash=href(n,q?null:P.list)};
+    if(!n)return toast('Chưa có video tiếp theo');goWatch(href(n,q?null:P.list))};
   $('c_prev').onclick=()=>{show(true);let t=0;try{t=P.yt.getCurrentTime()}catch{}
     if(t>5||!(P.stack&&P.stack.length)){try{P.yt.seekTo(0,true);P.yt.playVideo()}catch{}return}
-    const v=P.stack.pop();P.goingBack=true;location.hash=href(v,P.list)};
+    const v=P.stack.pop();P.goingBack=true;goWatch(href(v,P.list))};
   window.mtSkipUI=()=>{$('c_next').classList.toggle('off',!(S.queue.length||P.next.length))};
   // jump to what's live right now
   $('c_live').onclick=()=>{try{P.yt.seekTo(P.yt.getDuration()+60,true);P.yt.playVideo()}catch{}$('c_live').classList.remove('behind');toast('Đang xem trực tiếp');show(true)};
@@ -944,6 +944,11 @@ clearFeeds();
       route();await sleep(900);ind.classList.remove('spin','ready','act');ind.style.transform='';busy=false;toast('Đã tải lại')}
     else{ind.style.transform='';ind.classList.remove('ready','act')}});
 }
+
+/* ---------- moving between videos doesn't pile up history (Back / minimise returns to the list) ---------- */
+function goWatch(h){if(location.hash.startsWith('#watch/'))location.replace(h);else location.hash=h}
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#watch/"]');if(!a||e.defaultPrevented||!location.hash.startsWith('#watch/'))return;
+  e.preventDefault();goWatch(a.getAttribute('href'))});
 
 /* ---------- router ---------- */
 let depth=0,prevHash=location.hash;
